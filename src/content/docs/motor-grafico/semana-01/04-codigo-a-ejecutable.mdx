@@ -1,0 +1,222 @@
+---
+title: '1.4 Del código al ejecutable'
+description: Preprocesado, compilación y enlazado. Unidades de traducción, declaraciones y definiciones, y de qué paso viene cada error.
+---
+
+import Ejercicio from '../../../../components/Ejercicio.astro';
+import Pista from '../../../../components/Pista.astro';
+import MarcarLeido from '../../../../components/MarcarLeido.astro';
+import ClasificaError from '../../../../components/ClasificaError.astro';
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+Compilar C++ son tres pasos distintos, y cada error viene de uno de ellos: el preprocesador trabaja con texto, el compilador con un `.cpp` a la vez y el enlazador con todos los resultados juntos. Saber de cuál viene un error es la mitad de arreglarlo.
+
+<Steps>
+
+1. **Preprocesado.** Resuelve las líneas que empiezan con `#`. `#include "util.h"` copia literalmente el texto del archivo en ese lugar; `#define` reemplaza texto; `#ifdef` quita o deja bloques. El resultado es una **unidad de traducción**: un `.cpp` con todo lo que incluye, ya pegado. Un `.cpp` pequeño que incluye `<windows.h>` puede convertirse en decenas de miles de líneas.
+
+2. **Compilación.** Cada unidad de traducción se compila **por separado** a un archivo objeto (`.obj` con MSVC, `.o` con GCC y Clang). El compilador solo ve esa unidad. Si `main.cpp` llama a `sumar()`, basta con que vea la **declaración** (en el header) para compilar; el objeto queda con una referencia pendiente a ese símbolo.
+
+3. **Enlazado.** El enlazador (`link.exe` en MSVC) junta todos los objetos y bibliotecas y resuelve cada referencia pendiente con la **definición** que la cumple. El resultado es un `.exe` o una `.dll`.
+
+</Steps>
+
+## Los tres pasos, a mano
+
+Con dos archivos se ve todo el proceso:
+
+```cpp title="util.h"
+#pragma once
+int sumar(int a, int b);   // declaración: "existe y se usa así"
+```
+
+```cpp title="util.cpp"
+#include "util.h"
+int sumar(int a, int b) { return a + b; }   // definición: el cuerpo
+```
+
+```cpp title="main.cpp"
+#include <cstdio>
+#include "util.h"
+
+int main() {
+    std::printf("%d\n", sumar(2, 3));
+}
+```
+
+Pruébalo en una "Developer PowerShell for VS 2022":
+
+```powershell
+cl /P main.cpp                  # solo preprocesa: mira main.i, la unidad de traducción
+cl /c /EHsc main.cpp util.cpp   # compila cada .cpp a su .obj, sin enlazar
+dumpbin /symbols main.obj | findstr sumar   # main.obj pide 'sumar' (UNDEF)
+link main.obj util.obj /OUT:app.exe        # el enlazador junta y resuelve
+.\app.exe
+```
+
+En la salida de `dumpbin` verás algo como `UNDEF ... ?sumar@@YAHHH@Z`. Ese nombre raro es el **nombre decorado** (*mangled*): el compilador codifica en él los tipos de los parámetros (`HHH` es "devuelve `int`, recibe `int` e `int`"). Así C++ distingue `sumar(int,int)` de `sumar(double,double)` en el enlazado.
+
+## Declaración y definición
+
+Una **declaración** dice que algo existe y cómo se usa (`int sumar(int a, int b);`). Una **definición** es el algo en sí: el cuerpo de la función, o la variable con su espacio en memoria.
+
+La **regla de una definición (ODR)** exige que cada función o variable no `inline` esté definida exactamente una vez en todo el programa. Por eso los headers llevan declaraciones y los `.cpp` las definiciones: el header se pega en muchas unidades de traducción, y si tuviera una definición, quedaría repetida.
+
+## De dónde viene cada error
+
+| Síntoma | Paso | Causa típica |
+| --- | --- | --- |
+| `cannot open include file` (C1083) | Preprocesado | La ruta de includes no tiene esa carpeta |
+| `undeclared identifier` (C2065) | Compilación | Falta el `#include` o hay un error de nombre |
+| `unresolved external symbol` (LNK2019) | Enlazado | Hay declaración pero no definición: falta un `.cpp` en el build o una biblioteca por enlazar |
+| `already defined in ...obj` (LNK2005) | Enlazado | Una definición en un header incluido por varios `.cpp` |
+
+Un truco: si el código del error empieza con `C`, el problema está dentro de un archivo; si empieza con `LNK`, está entre archivos.
+
+### Practica: ¿de qué paso viene?
+
+<ClasificaError
+  items={[
+    {
+      mensaje: "fatal error C1083: Cannot open include file: 'SDL3/SDL.h': No such file or directory",
+      paso: 'pre',
+      explicacion: 'El preprocesador no encuentra el archivo para pegarlo. Falta la ruta de includes de SDL3 en el target.',
+    },
+    {
+      mensaje: "error C2065: 'ventana': undeclared identifier",
+      paso: 'comp',
+      explicacion: 'El compilador no vio ninguna declaración de ese nombre en esta unidad de traducción.',
+    },
+    {
+      mensaje: 'error LNK2019: unresolved external symbol "int __cdecl sumar(int,int)" (?sumar@@YAHHH@Z) referenced in function main',
+      paso: 'link',
+      explicacion: 'main.obj pide sumar(int,int) y ningún .obj ni biblioteca lo define. ¿Está util.cpp en el build?',
+    },
+    {
+      mensaje: 'error LNK2005: "int contador" (?contador@@3HA) already defined in a.obj',
+      paso: 'link',
+      explicacion: 'Dos .obj definen la misma variable: una definición quedó en un header incluido por dos .cpp.',
+    },
+    {
+      mensaje: "fatal error C1189: #error:  Se requiere C++20",
+      paso: 'pre',
+      explicacion: 'Lo produce una directiva #error, que se evalúa en el preprocesado (normalmente dentro de un #if).',
+    },
+    {
+      mensaje: "error C2440: 'initializing': cannot convert from 'const char [5]' to 'int'",
+      paso: 'comp',
+      explicacion: 'Un error de tipos dentro de un archivo: lo detecta el compilador.',
+    },
+    {
+      mensaje: 'error LNK2019: unresolved external symbol WinMain referenced in function "int __cdecl invoke_main(void)"',
+      paso: 'link',
+      explicacion: 'El programa se enlazó como aplicación de ventanas, que empieza en WinMain, y nadie lo define. Lo verás con SDL3 en el capítulo 1.7.',
+    },
+  ]}
+/>
+
+## Por qué esto importa en un motor
+
+Un motor tiene cientos de archivos. Como cada `.cpp` se compila por separado, cambiar un `.cpp` recompila solo ese, pero cambiar un header recompila todos los que lo incluyen. Por eso los motores cuidan mucho qué va en los headers públicos: un header que incluye `<windows.h>` o `<SDL3/SDL.h>` contagia esos miles de líneas a todo el que lo use.
+
+Una técnica para evitarlo es la **declaración adelantada** (*forward declaration*): si un header solo necesita un puntero a un tipo, basta con declararlo, sin incluir su header.
+
+```cpp title="Sin forward declaration"
+#include <SDL3/SDL.h>       // todos los que incluyan este header reciben SDL entero
+
+class Pantalla {
+    SDL_Window* ventana_;
+};
+```
+
+```cpp title="Con forward declaration"
+struct SDL_Window;          // basta saber que el tipo existe para tener un puntero
+
+class Pantalla {
+    SDL_Window* ventana_;   // el .cpp sí incluye <SDL3/SDL.h>
+};
+```
+
+Esto vuelve en el capítulo 1.6 con `PUBLIC` y `PRIVATE`, y te servirá para el laboratorio.
+
+## Ejercicios
+
+<Ejercicio tipo="resuelto" titulo="La variable repetida">
+
+Un compañero quiere un contador global compartido por dos archivos y escribe esto. El programa no enlaza. ¿Qué error sale, por qué, y cómo se arregla?
+
+```cpp title="contador.h"
+#pragma once
+int contador = 0;
+```
+
+```cpp title="a.cpp"
+#include "contador.h"
+void sumarUno() { ++contador; }
+```
+
+```cpp title="b.cpp"
+#include "contador.h"
+int leer() { return contador; }
+```
+
+<div slot="solucion">
+
+Sale **LNK2005: `int contador` already defined in a.obj**, en el **enlazado**.
+
+`#pragma once` no ayuda: evita que el header se pegue dos veces *en la misma unidad de traducción*, pero `a.cpp` y `b.cpp` son unidades distintas. Cada una recibe su propia copia de `int contador = 0;`, que es una **definición**, así que `a.obj` y `b.obj` definen la misma variable. Cada `.cpp` compila sin problema; el choque aparece al juntarlos.
+
+Hay dos arreglos:
+
+```cpp title="Arreglo 1: declarar en el header, definir en un .cpp"
+// contador.h
+#pragma once
+extern int contador;   // declaración: "existe en algún lado"
+
+// contador.cpp
+#include "contador.h"
+int contador = 0;      // la única definición
+```
+
+```cpp title="Arreglo 2 (C++17): variable inline"
+// contador.h
+#pragma once
+inline int contador = 0;   // el enlazador une todas las copias en una sola
+```
+
+El arreglo 2 es más cómodo. El 1 deja claro qué archivo es el dueño de la variable, lo que se valora en un motor grande.
+
+</div>
+</Ejercicio>
+
+<Ejercicio tipo="propuesto" titulo="¿Compila? ¿Enlaza?">
+
+```cpp title="matematica.cpp"
+double doble(double x) { return 2 * x; }
+```
+
+```cpp title="main.cpp"
+int doble(int x);   // el compañero escribió la declaración a mano, sin header
+
+int main() { return doble(21); }
+```
+
+1. ¿Compila `main.cpp`? ¿Compila `matematica.cpp`?
+2. ¿Enlaza el programa? Si no, ¿qué error sale exactamente?
+3. Ahora el compañero pone `extern "C"` delante de las dos funciones. ¿Qué cambia, y por qué es peor que el error del punto 2?
+
+<div slot="pistas">
+<Pista nivel={1}>
+Compila los dos archivos con `cl /c` y mira con `dumpbin /symbols` qué símbolo define uno y cuál pide el otro.
+</Pista>
+<Pista nivel={2}>
+El nombre decorado incluye los tipos de los parámetros. `extern "C"` quita la decoración: el símbolo pasa a llamarse solo `doble`.
+</Pista>
+</div>
+</Ejercicio>
+
+<Aside type="note">
+`dumpbin` y `cl` solo existen dentro de la Developer PowerShell (o la Developer Command Prompt) de Visual Studio. Si todavía no instalaste las herramientas, el capítulo 1.8 explica cómo.
+</Aside>
+
+<MarcarLeido id="mg-s1-04" />

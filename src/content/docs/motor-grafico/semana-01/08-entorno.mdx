@@ -1,0 +1,95 @@
+---
+title: '1.8 Preparar el entorno'
+description: Instalar Build Tools de Visual Studio, Git, vcpkg y el editor, y comprobar que todo responde.
+---
+
+import MarcarLeido from '../../../../components/MarcarLeido.astro';
+import Checklist from '../../../../components/Checklist.astro';
+import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+Este capítulo no se evalúa: es la instalación que necesitas para el laboratorio. Si algo falla aquí, pídeme ayuda directa en el chat, sin pistas por niveles.
+
+## Instalar
+
+<Steps>
+
+1. **Build Tools de Visual Studio 2022.** Descárgalas desde la página de descargas de Visual Studio, en "Herramientas para Visual Studio". En el instalador marca la carga de trabajo **"Desarrollo para el escritorio con C++"**. Trae el compilador MSVC, el SDK de Windows, CMake y Ninja.
+
+   Con winget, en una sola línea:
+
+   ```powershell
+   winget install Microsoft.VisualStudio.2022.BuildTools --override "--add Microsoft.VisualStudio.Workload.VCTools --includeRecommended --passive"
+   ```
+
+2. **Git.**
+
+   ```powershell
+   winget install Git.Git
+   ```
+
+3. **vcpkg.** Clónalo en una carpeta sin espacios, compílalo y guarda su ruta en `VCPKG_ROOT`:
+
+   ```powershell
+   git clone https://github.com/microsoft/vcpkg C:\dev\vcpkg
+   C:\dev\vcpkg\bootstrap-vcpkg.bat -disableMetrics
+   setx VCPKG_ROOT C:\dev\vcpkg
+   ```
+
+   `setx` solo afecta a las consolas que abras **después**: cierra y vuelve a abrir la terminal.
+
+4. **El editor.**
+
+   <Tabs>
+   <TabItem label="VS Code">
+
+   Instala VS Code (`winget install Microsoft.VisualStudioCode`) y dos extensiones de Microsoft: **C/C++** y **CMake Tools**. Para que VS Code encuentre el compilador sin configuración extra, ábrelo desde la Developer PowerShell con `code .` dentro de la carpeta del proyecto.
+
+   </TabItem>
+   <TabItem label="Chaski++">
+
+   Usa Chaski++ para escribir el código, y una **Developer PowerShell for VS 2022** para configurar, compilar y ejecutar con `cmake`. Chaski++ todavía no compila proyectos CMake escritos a mano.
+
+   </TabItem>
+   </Tabs>
+
+</Steps>
+
+## Comprobar
+
+Abre **Developer PowerShell for VS 2022** desde el menú Inicio (no una PowerShell normal: esta trae cargado el compilador) y ejecuta:
+
+```powershell
+cl                                  # muestra la versión del compilador de Microsoft
+cmake --version                     # 3.25 o más
+ninja --version
+git --version
+& "$env:VCPKG_ROOT\vcpkg.exe" version
+```
+
+<Checklist
+  id="mg-s1-entorno"
+  items={[
+    '`cl` muestra "Compilador de optimización de C/C++ de Microsoft" (o "Optimizing Compiler")',
+    '`cmake --version` es 3.25 o más',
+    '`ninja --version` responde',
+    '`git --version` responde',
+    '`vcpkg version` responde desde `$env:VCPKG_ROOT`',
+    'El editor abre la carpeta del proyecto',
+  ]}
+/>
+
+## Problemas frecuentes
+
+| Síntoma | Causa | Solución |
+| --- | --- | --- |
+| `cl` no se reconoce como comando | Estás en una PowerShell normal | Abre la **Developer** PowerShell for VS 2022 |
+| `VCPKG_ROOT` está vacía | La consola se abrió antes del `setx` | Cierra y abre de nuevo la consola |
+| `ninja` no se encuentra | Faltan las herramientas de CMake de la carga de C++ | En el instalador, "Modificar" y marca "Herramientas de CMake de C++ para Windows" |
+| vcpkg falla al descargar | Proxy o antivirus | Prueba otra red; si sigue, pégame el error completo |
+| VS Code no encuentra el compilador | VS Code se abrió fuera de la Developer PowerShell | Ábrelo con `code .` desde la Developer PowerShell, o elige el kit de Build Tools en CMake Tools |
+
+<Aside type="note" title="Si ya tenías un vcpkg">
+Las versiones recientes de Visual Studio traen su propio vcpkg, y la Developer PowerShell puede definir `VCPKG_ROOT` apuntando a él. Ese vcpkg solo funciona en modo manifiesto, que es justo el que usamos, así que también sirve. Lo importante es que `VCPKG_ROOT` apunte a un vcpkg que funcione.
+</Aside>
+
+<MarcarLeido id="mg-s1-08" />

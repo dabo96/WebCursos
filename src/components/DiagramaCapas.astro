@@ -1,0 +1,105 @@
+---
+/** Diagrama de las capas de un motor (Semana 1). Usa los colores del tema, así que funciona en claro y oscuro. */
+const capas = [
+  { y: 144, nombre: 'Escena y recursos', texto: 'Entidades, componentes y cámaras; carga de modelos, texturas y shaders desde disco' },
+  { y: 216, nombre: 'Renderer', texto: 'Qué se dibuja y en qué orden: materiales, luces, sombras, pasadas de render' },
+  { y: 288, nombre: 'RHI (interfaz con el hardware de render)', texto: 'Cómo se habla con la GPU: una interfaz común sobre OpenGL, Vulkan o DirectX' },
+  { y: 360, nombre: 'Core', texto: 'La base de todo: matemática, memoria, logging, contenedores, tiempo' },
+];
+---
+
+<figure class="diagrama capas not-content">
+  <svg viewBox="0 0 760 560" role="img" aria-labelledby="capas-titulo">
+    <title id="capas-titulo">Cada capa del motor solo usa las capas de abajo</title>
+    <defs>
+      <marker id="capas-flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M0 0L10 5L0 10z" class="relleno-linea"></path>
+      </marker>
+    </defs>
+    <text x="24" y="34" class="t-titulo">Cada capa del motor solo usa las capas de abajo</text>
+
+    <rect x="24" y="56" width="280" height="72" rx="8" class="caja"></rect>
+    <text x="40" y="80" class="t-nombre">Juego</text>
+    <text x="40" y="98" class="t-texto">Reglas y datos de un juego concreto</text>
+    <text x="40" y="116" class="t-texto">En este curso: Sandbox</text>
+
+    <rect x="320" y="56" width="280" height="72" rx="8" class="caja"></rect>
+    <text x="336" y="80" class="t-nombre">Editor</text>
+    <text x="336" y="98" class="t-texto">Paneles, gizmos e importadores</text>
+    <text x="336" y="116" class="t-texto">Solo para desarrollar; no se publica</text>
+
+    {
+      capas.map((c) => (
+        <g>
+          <rect x="24" y={c.y} width="576" height="56" rx="8" class="caja" />
+          <text x="40" y={c.y + 24} class="t-nombre">{c.nombre}</text>
+          <text x="40" y={c.y + 42} class="t-texto">{c.texto}</text>
+        </g>
+      ))
+    }
+
+    <rect x="24" y="432" width="576" height="56" rx="8" class="caja caja-acento"></rect>
+    <text x="40" y="456" class="t-nombre">Plataforma</text>
+    <text x="40" y="474" class="t-texto t-fuerte">Ventana, input, archivos, hilos y reloj del sistema operativo; aquí vive SDL3</text>
+    <text x="584" y="456" text-anchor="end" class="t-insignia">Semana 1</text>
+
+    <rect x="24" y="504" width="576" height="32" rx="8" class="caja caja-base"></rect>
+    <text x="312" y="524" text-anchor="middle" class="t-texto">Sistema operativo y drivers: Windows, Linux, driver de la GPU</text>
+
+    <line x1="636" y1="64" x2="636" y2="528" class="linea" marker-end="url(#capas-flecha)"></line>
+    <text x="652" y="296" transform="rotate(90 652 296)" text-anchor="middle" class="t-texto">las dependencias solo apuntan hacia abajo</text>
+  </svg>
+  <figcaption>Las capas del motor. Se lee de abajo hacia arriba.</figcaption>
+</figure>
+
+<style>
+  .capas svg {
+    font-family: var(--__sl-font);
+    max-width: 760px;
+    display: block;
+    margin-inline: auto;
+  }
+  .caja {
+    fill: none;
+    stroke: var(--sl-color-gray-4);
+    stroke-width: 1.25;
+  }
+  .caja-acento {
+    fill: var(--sl-color-accent-low);
+    stroke: var(--sl-color-accent);
+    stroke-width: 2;
+  }
+  .caja-base {
+    fill: var(--curso-fondo);
+    stroke-width: 1;
+  }
+  .linea {
+    stroke: var(--sl-color-gray-4);
+    stroke-width: 1.25;
+  }
+  .relleno-linea {
+    fill: var(--sl-color-gray-4);
+  }
+  .t-titulo {
+    font-size: 16px;
+    font-weight: 600;
+    fill: var(--sl-color-white);
+  }
+  .t-nombre {
+    font-size: 15px;
+    font-weight: 600;
+    fill: var(--sl-color-white);
+  }
+  .t-texto {
+    font-size: 12.5px;
+    fill: var(--sl-color-gray-2);
+  }
+  .t-fuerte {
+    fill: var(--sl-color-white);
+  }
+  .t-insignia {
+    font-size: 12px;
+    font-weight: 700;
+    fill: var(--sl-color-text-accent);
+  }
+</style>

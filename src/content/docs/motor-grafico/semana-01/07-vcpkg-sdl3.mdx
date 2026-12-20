@@ -1,0 +1,173 @@
+---
+title: '1.7 vcpkg y SDL3'
+description: Dependencias con vcpkg en modo manifiesto, toolchain y presets de CMake, triplets, y SDL3 como capa de plataforma.
+---
+
+import Ejercicio from '../../../../components/Ejercicio.astro';
+import Pista from '../../../../components/Pista.astro';
+import MarcarLeido from '../../../../components/MarcarLeido.astro';
+import { Aside } from '@astrojs/starlight/components';
+
+C++ no tiene un gestor de paquetes oficial. **vcpkg** (de Microsoft) llena ese hueco: descarga el código fuente de una biblioteca, la compila con tu mismo compilador y la deja lista para que CMake la encuentre con `find_package`.
+
+## Modo manifiesto
+
+En modo manifiesto, las dependencias se declaran en un archivo `vcpkg.json` en la raíz del repo, igual que un `package.json` en Node. Cada proyecto tiene sus propias versiones y nada se instala globalmente.
+
+```json title="vcpkg.json"
+{
+  "name": "calculadora-demo",
+  "version": "0.1.0",
+  "dependencies": ["fmt"]
+}
+```
+
+El nombre va en minúsculas y con guiones. Al configurar, vcpkg lee el manifiesto, compila lo que falte y lo deja en `vcpkg_installed/` dentro de la carpeta de build. La primera vez tarda; después usa su caché binaria.
+
+## Cómo se conecta con CMake
+
+vcpkg se engancha a CMake mediante un **toolchain file**, un script que CMake ejecuta antes que todo lo demás. Se pasa al configurar:
+
+```powershell
+cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT\scripts\buildsystems\vcpkg.cmake"
+```
+
+Escribir eso cada vez es incómodo, así que lo normal es ponerlo en un archivo `CMakePresets.json`. Un **preset** guarda con un nombre el generador, la carpeta de build y el toolchain:
+
+```json title="CMakePresets.json"
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "windows-debug",
+      "displayName": "Windows · Debug (Ninja + MSVC)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+      "architecture": { "value": "x64", "strategy": "external" },
+      "toolset": { "value": "host=x64", "strategy": "external" },
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    }
+  ],
+  "buildPresets": [{ "name": "windows-debug", "configurePreset": "windows-debug" }]
+}
+```
+
+- `$env{VCPKG_ROOT}` toma la ruta de vcpkg de una variable de entorno, así el repo funciona en otra PC sin cambios.
+- `binaryDir` pone cada preset en su propia carpeta: `build/windows-debug/`, y más adelante `build/windows-release/`.
+- `architecture` y `toolset` con `"strategy": "external"` no los usa CMake: son para que VS Code cargue el entorno de MSVC antes de llamar a Ninja.
+
+Con el preset, configurar y compilar queda así:
+
+```powershell
+cmake --preset windows-debug
+cmake --build --preset windows-debug
+```
+
+Después, en el `CMakeLists.txt`, la dependencia se busca y se enlaza como cualquier target:
+
+```cmake
+find_package(fmt CONFIG REQUIRED)
+target_link_libraries(Matematica PRIVATE fmt::fmt)
+```
+
+`fmt::fmt` es un **target importado**: trae sus rutas de includes y su biblioteca ya configuradas, así que no escribes ninguna ruta a mano. Cuando vcpkg instala un paquete, imprime en la salida qué `find_package` y qué `target_link_libraries` usar. Léelos: para SDL3 te los va a dar.
+
+## Triplets
+
+Un **triplet** dice para qué plataforma se compila: arquitectura, sistema y tipo de enlace. En Windows el predeterminado es `x64-windows`, que compila las dependencias como **DLL**. Por eso SDL3 llega como `SDL3.dll` más su biblioteca de importación: el caso dinámico del capítulo 1.5. vcpkg copia las DLL junto a tu `.exe` después de compilar, así que normalmente no tienes que hacer nada. Existe también `x64-windows-static` si algún día quieres un solo `.exe`.
+
+## SDL3: la capa de plataforma
+
+**SDL3** es una biblioteca en C que esconde las diferencias entre sistemas operativos: ventanas, eventos de teclado y ratón, mandos, audio, temporizadores, hilos y archivos. También crea el contexto de OpenGL o la superficie de Vulkan sobre la ventana. En el diagrama de capas ocupa la **Plataforma**: el motor hablará con SDL, y el resto del motor no sabrá si corre en Windows o en Linux.
+
+Lo que vas a usar esta semana:
+
+| Función o tipo | Para qué |
+| --- | --- |
+| `SDL_Init(SDL_INIT_VIDEO)` | Inicia el subsistema de video. En SDL3 devuelve `bool`: `true` si salió bien |
+| `SDL_CreateWindow(titulo, ancho, alto, flags)` | Crea la ventana; devuelve `SDL_Window*` o `nullptr` |
+| `SDL_PollEvent(&evento)` | Saca el siguiente evento de la cola; devuelve `false` cuando está vacía |
+| `SDL_EVENT_QUIT` | El tipo de evento que llega al cerrar la ventana |
+| `SDL_GetError()` | El texto del último error, para mostrarlo cuando algo falla |
+| `SDL_DestroyWindow`, `SDL_Quit` | Liberan la ventana y apagan SDL, en orden inverso a la creación |
+
+Todo programa con ventana tiene la misma forma, el **bucle principal**: mientras no se pida salir, se vacía la cola de eventos, se actualiza el estado y se dibuja. Esta semana el bucle solo vacía eventos y detecta el cierre; desde la semana 2 crece.
+
+```text title="Forma del bucle principal (pseudocódigo)"
+iniciar plataforma
+crear ventana
+mientras corriendo:
+    mientras haya eventos en la cola:
+        si el evento pide salir: corriendo = falso
+    actualizar   (semana 2)
+    dibujar      (semana 4)
+destruir ventana
+apagar plataforma
+```
+
+<Aside type="caution" title="El punto de entrada">
+SDL3 puede tomar el control del punto de entrada (`SDL_main`) para que el mismo `int main(int argc, char* argv[])` funcione en todas las plataformas. Por eso, en un programa con SDL3, `main` debe tener exactamente esa firma, con `argc` y `argv`, y el archivo que lo contiene debe incluir `<SDL3/SDL_main.h>`. Si ves un error de enlazado sobre `WinMain` o `main`, revisa esto primero.
+</Aside>
+
+La documentación oficial está en el [wiki de SDL3](https://wiki.libsdl.org/SDL3/). Cuando dudes de cómo se llama algo, búscalo ahí: muchos tutoriales en internet son de SDL2 y los nombres cambiaron.
+
+## Ejercicios
+
+<Ejercicio tipo="resuelto" titulo="Traducir un tutorial de SDL2">
+
+Encontraste este fragmento en un tutorial. Tradúcelo a SDL3 y explica cada cambio.
+
+```cpp title="SDL2"
+if (SDL_Init(SDL_INIT_VIDEO) != 0) { /* error */ }
+SDL_Window* w = SDL_CreateWindow("Demo", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                                 800, 600, SDL_WINDOW_SHOWN);
+SDL_Event e;
+while (SDL_PollEvent(&e)) {
+    if (e.type == SDL_QUIT) { /* salir */ }
+}
+```
+
+<div slot="solucion">
+
+```cpp title="SDL3"
+if (!SDL_Init(SDL_INIT_VIDEO)) { /* error: SDL_GetError() dice por qué */ }
+SDL_Window* w = SDL_CreateWindow("Demo", 800, 600, 0);
+SDL_Event e;
+while (SDL_PollEvent(&e)) {
+    if (e.type == SDL_EVENT_QUIT) { /* salir */ }
+}
+```
+
+1. **`SDL_Init`**: en SDL2 devolvía `0` si salía bien; en SDL3 devuelve `bool`, `true` si sale bien. El `!= 0` de SDL2, copiado a SDL3, **invierte la lógica**: trataría el éxito como error. Es el error más traicionero de la migración, porque compila sin advertencias.
+2. **`SDL_CreateWindow`**: SDL3 quitó los parámetros de posición. La ventana aparece centrada por defecto; si quieres moverla, existe `SDL_SetWindowPosition`.
+3. **`SDL_WINDOW_SHOWN`** ya no existe: en SDL3 las ventanas se muestran por defecto. Lo que existe es lo contrario, `SDL_WINDOW_HIDDEN`. Sin flags especiales, se pasa `0`.
+4. **`SDL_QUIT`** pasó a llamarse `SDL_EVENT_QUIT`. En SDL3 todos los tipos de evento empiezan con `SDL_EVENT_`.
+
+</div>
+</Ejercicio>
+
+<Ejercicio tipo="propuesto" titulo="Tres cambios más">
+
+Traduce estas líneas de SDL2 a SDL3 usando el wiki. Para cada una, di qué cambió.
+
+```cpp title="SDL2"
+if (e.type == SDL_KEYDOWN && e.key.keysym.sym == SDLK_ESCAPE) { /* ... */ }
+Uint32 ms = SDL_GetTicks();
+```
+
+1. El tipo de evento de tecla presionada.
+2. El campo donde viene la tecla.
+3. `SDL_GetTicks`: ¿qué tipo devuelve en SDL3 y por qué crees que lo cambiaron? ¿Qué otra función de tiempo agregó SDL3?
+
+<div slot="pistas">
+<Pista nivel={1}>
+En el wiki, busca la página `SDL_KeyboardEvent` y la categoría `CategoryTimer`. También existe una guía oficial de migración: "README-migration" en el repositorio de SDL.
+</Pista>
+<Pista nivel={2}>
+Para la pregunta 3, calcula cuántos días caben en un entero de 32 bits sin signo contando milisegundos.
+</Pista>
+</div>
+</Ejercicio>
+
+<MarcarLeido id="mg-s1-07" />

@@ -1,0 +1,95 @@
+---
+/** Lista de capítulos de una semana con el estado de lectura de cada uno. */
+interface Capitulo {
+  id: string;
+  titulo: string;
+  href: string;
+  nota?: string;
+}
+interface Props {
+  capitulos: Capitulo[];
+}
+const { capitulos } = Astro.props;
+---
+
+<div class="progreso-semana not-content">
+  <p class="progreso-resumen" aria-live="polite"></p>
+  <ol>
+    {
+      capitulos.map((c) => (
+        <li data-cap-id={c.id}>
+          <span class="marca" aria-hidden="true" />
+          <a href={c.href}>{c.titulo}</a>
+          {c.nota && <span class="nota">{c.nota}</span>}
+        </li>
+      ))
+    }
+  </ol>
+</div>
+
+<style>
+  .progreso-semana {
+    border: 1px solid var(--curso-borde);
+    border-radius: 0.6rem;
+    padding: 1rem 1.25rem;
+    background: var(--curso-fondo);
+    margin-block: 1.25rem;
+  }
+  .progreso-resumen {
+    margin: 0 0 0.6rem;
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.35rem;
+  }
+  li {
+    display: flex;
+    gap: 0.6rem;
+    align-items: baseline;
+  }
+  .marca {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    border: 1.5px solid var(--curso-borde);
+    transform: translateY(0.15rem);
+  }
+  li[data-leido='1'] .marca {
+    background: var(--curso-ok);
+    border-color: var(--curso-ok);
+  }
+  a {
+    color: var(--sl-color-white);
+    text-decoration: none;
+  }
+  a:hover {
+    color: var(--sl-color-text-accent);
+    text-decoration: underline;
+  }
+  .nota {
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+  }
+</style>
+
+<script>
+  import { leido } from './progreso';
+  for (const raiz of document.querySelectorAll<HTMLElement>('.progreso-semana')) {
+    const items = [...raiz.querySelectorAll<HTMLElement>('li[data-cap-id]')];
+    let n = 0;
+    for (const li of items) {
+      if (leido(li.dataset.capId!)) {
+        li.dataset.leido = '1';
+        n++;
+      }
+    }
+    const resumen = raiz.querySelector<HTMLElement>('.progreso-resumen');
+    if (resumen) resumen.textContent = `${n} de ${items.length} capítulos leídos`;
+  }
+</script>

@@ -1,0 +1,39 @@
+---
+/**
+ * Ejercicio resuelto (con solución plegable) o propuesto (con pistas y entrega por chat).
+ * Uso en MDX:
+ * <Ejercicio tipo="resuelto" titulo="...">
+ *   enunciado…
+ *   <div slot="solucion">…</div>
+ * </Ejercicio>
+ */
+interface Props {
+  titulo: string;
+  tipo: 'resuelto' | 'propuesto';
+}
+const { titulo, tipo } = Astro.props;
+const tieneSolucion = Astro.slots.has('solucion');
+const tienePistas = Astro.slots.has('pistas');
+---
+
+<section class={`bloque ejercicio ejercicio--${tipo}`}>
+  <header>
+    <span class="etiqueta">{tipo === 'resuelto' ? 'Ejercicio resuelto' : 'Ejercicio propuesto'}</span>
+    <strong>{titulo}</strong>
+  </header>
+  <div class="enunciado"><slot /></div>
+  {tienePistas && <div class="pistas"><slot name="pistas" /></div>}
+  {
+    tieneSolucion && (
+      <details class="solucion">
+        <summary>{tipo === 'resuelto' ? 'Ver la solución explicada' : 'Ver la solución'}</summary>
+        <slot name="solucion" />
+      </details>
+    )
+  }
+  {
+    tipo === 'propuesto' && !tieneSolucion && (
+      <p class="entrega">Escribe tu respuesta y envíamela en el chat: te la reviso. Si te atascas, abre las pistas en orden.</p>
+    )
+  }
+</section>

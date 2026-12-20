@@ -1,0 +1,15 @@
+---
+/** Pregunta de repaso con respuesta plegable. La pregunta va en el slot "pregunta". */
+interface Props {
+  n: number;
+  seccion?: string;
+}
+const { n, seccion } = Astro.props;
+---
+
+<details class="pregunta">
+  <summary
+    ><span class="num">{n}.</span><slot name="pregunta" />{seccion && <span class="seccion">({seccion})</span>}</summary
+  >
+  <slot />
+</details>

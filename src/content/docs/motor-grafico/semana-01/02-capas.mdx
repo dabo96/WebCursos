@@ -1,0 +1,117 @@
+---
+title: '1.2 Las capas de un motor'
+description: Plataforma, Core, RHI, Renderer, Escena y Editor. Por qué las dependencias solo bajan y cómo sube la información sin romper esa regla.
+---
+
+import Ejercicio from '../../../../components/Ejercicio.astro';
+import Pista from '../../../../components/Pista.astro';
+import MarcarLeido from '../../../../components/MarcarLeido.astro';
+import DiagramaCapas from '../../../../components/DiagramaCapas.astro';
+
+Un motor se organiza en capas. Cada capa ofrece servicios a las de arriba y usa solo las de abajo: el renderer puede llamar al RHI y a Core, pero el RHI nunca llama al renderer.
+
+<DiagramaCapas />
+
+Cada capa convierte algo concreto en algo más abstracto:
+
+- La **plataforma** convierte "una ventana de Win32" en "una ventana".
+- El **RHI** convierte "llamadas de OpenGL" en "dibuja estos triángulos con este shader".
+- El **renderer** convierte "una malla con un material bajo dos luces" en llamadas al RHI.
+
+Una capa puede usar cualquiera de las que tiene debajo, no solo la inmediata: todas usan Core.
+
+## Por qué las dependencias solo bajan
+
+- **Reemplazar sin romper.** Si el renderer solo conoce la interfaz del RHI, puedes cambiar OpenGL por Vulkan debajo y el renderer no se entera. Si el renderer llamara a OpenGL directamente, el cambio tocaría todo el motor.
+- **Compilar por partes.** Sin ciclos, cada capa se puede compilar y probar sola, empezando por la de abajo. Con un ciclo (A usa B y B usa A), ninguna de las dos existe sin la otra.
+- **Reutilizar.** El juego y el editor comparten todas las capas de abajo. Por eso el editor no puede estar debajo de nada: si el renderer dependiera del editor, el juego publicado arrastraría el editor.
+
+## Cuando una capa baja necesita avisar a una alta
+
+A veces la información tiene que subir. Por ejemplo, la plataforma detecta que se desconectaron los audífonos y el sistema de audio tiene que cambiar de dispositivo. La capa baja **no llama** a la alta: ofrece un mecanismo para que la alta se suscriba. La dependencia en el código sigue apuntando hacia abajo, aunque la información suba.
+
+```cpp title="plataforma/dispositivos.h (capa baja)"
+#include <functional>
+#include <vector>
+
+// La plataforma no sabe quién escucha: solo guarda funciones a las que avisar.
+class Dispositivos {
+public:
+    using AlCambiarAudio = std::function<void(const char* nuevoDispositivo)>;
+
+    void suscribir(AlCambiarAudio f) { oyentes_.push_back(std::move(f)); }
+
+    // La plataforma llama a esto cuando el sistema operativo avisa del cambio.
+    void notificarCambio(const char* nombre) {
+        for (auto& f : oyentes_) f(nombre);
+    }
+
+private:
+    std::vector<AlCambiarAudio> oyentes_;
+};
+```
+
+```cpp title="audio/mezclador.cpp (capa alta)"
+#include "plataforma/dispositivos.h"   // la capa alta incluye a la baja: correcto
+
+void Mezclador::iniciar(Dispositivos& dispositivos) {
+    dispositivos.suscribir([this](const char* nombre) {
+        reabrirSalida(nombre);         // la información subió, la dependencia no
+    });
+}
+```
+
+`Dispositivos` no incluye nada de audio. Este patrón (callbacks, eventos, observadores) aparece todo el curso: en la semana 2 con el input y en la 11 con el cambio de tamaño de la ventana.
+
+## De dónde sale este modelo
+
+El libro *Game Engine Architecture* de Jason Gregory (referencia del curso) dibuja la arquitectura del runtime con más de quince capas: hardware, drivers, sistema operativo, SDKs de terceros, una capa de independencia de plataforma, sistemas núcleo, gestor de recursos, motor de render, física, animación, audio, y encima los sistemas propios del juego. Las seis capas de este capítulo son una simplificación de ese modelo, con las capas que vas a construir.
+
+En tu repo, todas las capas viven por ahora dentro del mismo target `Engine`, separadas por carpetas. Esta semana solo construyes la plataforma: una ventana y su bucle de eventos.
+
+## Ejercicios
+
+<Ejercicio tipo="resuelto" titulo="Encuentra las dependencias prohibidas">
+
+En un motor con las capas del diagrama, un compañero escribe estos `#include`. ¿Cuáles rompen la regla?
+
+1. `renderer/renderer.cpp` incluye `rhi/buffer.h`
+2. `rhi/opengl/gl_device.cpp` incluye `renderer/material.h`
+3. `escena/transform.cpp` incluye `core/math.h`
+4. `plataforma/ventana.cpp` incluye `editor/panel_log.h`
+5. `editor/inspector.cpp` incluye `escena/entidad.h`
+
+<div slot="solucion">
+
+| # | ¿Válido? | Por qué |
+| --- | --- | --- |
+| 1 | Sí | El renderer está encima del RHI. Es justo para lo que existe el RHI. |
+| 2 | **No** | El RHI apunta hacia arriba. Si el backend de OpenGL conoce los materiales, ya no puedes reemplazarlo ni probarlo sin el renderer. Lo correcto es que el renderer traduzca el material a recursos del RHI (buffers, texturas, estado). |
+| 3 | Sí | Todas las capas pueden usar Core. |
+| 4 | **No** | La plataforma depende del editor: el juego publicado arrastraría el editor. Si la ventana quiere mandar mensajes al log del editor, debe ofrecer un callback de log al que el editor se suscriba. |
+| 5 | Sí | El editor está arriba de todo y puede usar cualquier capa. |
+
+</div>
+</Ejercicio>
+
+<Ejercicio tipo="propuesto" titulo="El renderer y el tamaño de la ventana">
+
+Cuando el usuario cambia el tamaño de la ventana, el renderer tiene que ajustar su área de dibujo. Diseña cómo se entera, sin que la plataforma dependa del renderer.
+
+Responde en palabras o en pseudocódigo:
+
+1. ¿Qué ofrece la capa de plataforma?
+2. ¿Quién se suscribe, y dónde (en qué momento del arranque)?
+3. ¿Qué pasa si el renderer se destruye antes que la ventana y la plataforma sigue guardando su callback?
+
+<div slot="pistas">
+<Pista nivel={1}>
+Vuelve al ejemplo de `Dispositivos` de este capítulo: el caso es el mismo con otros nombres.
+</Pista>
+<Pista nivel={2}>
+La pregunta 3 es sobre tiempos de vida: un callback que captura `this` de un objeto destruido es un puntero colgante. Piensa cómo se "desuscribe" alguien.
+</Pista>
+</div>
+</Ejercicio>
+
+<MarcarLeido id="mg-s1-02" />

@@ -1,0 +1,150 @@
+---
+title: '1.3 Runtime y editor'
+description: Qué viaja dentro del juego y qué no. Cómo lo organizan Unreal (módulos) y Unity (ensamblados), y cómo lo harás tú.
+---
+
+import Ejercicio from '../../../../components/Ejercicio.astro';
+import Pista from '../../../../components/Pista.astro';
+import MarcarLeido from '../../../../components/MarcarLeido.astro';
+
+El **runtime** es la parte del motor que viaja dentro del juego terminado. El **editor** es un programa aparte, construido encima del runtime, que solo usan los desarrolladores. Cuando publicas un juego hecho en Unity, el editor no va incluido: van el runtime y tus datos.
+
+Esta separación importa por tres razones:
+
+- **Tamaño y seguridad.** El juego no carga paneles, gizmos ni importadores de FBX que nunca va a usar.
+- **Dependencias.** El editor puede depender del runtime, nunca al revés. Si el runtime incluyera código del editor, no podrías compilar el juego sin él.
+- **Rendimiento.** En el editor se aceptan comprobaciones lentas, validaciones y datos de depuración que el juego final quita.
+
+## Cómo lo organiza Unreal
+
+Unreal está dividido en **módulos**. Cada módulo es una carpeta con su código y un archivo `.Build.cs` que declara de qué otros módulos depende.
+
+| Módulo | Qué contiene | Va en el juego |
+| --- | --- | --- |
+| `Core` | Contenedores, strings, memoria, logging | Sí |
+| `CoreUObject` | El sistema de objetos con reflexión y recolector de basura | Sí |
+| `RHI` | La interfaz común sobre DirectX, Vulkan y Metal | Sí |
+| `Renderer` | El render de escenas: luces, sombras, post-procesado | Sí |
+| `Engine` | Actores, componentes, mundo | Sí |
+| `UnrealEd` | El editor | No |
+
+```csharp title="MiJuego.Build.cs (Unreal)"
+using UnrealBuildTool;
+
+public class MiJuego : ModuleRules
+{
+    public MiJuego(ReadOnlyTargetRules Target) : base(Target)
+    {
+        // Lo que aparece en mis headers públicos: lo reciben quienes dependan de mí
+        PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine" });
+
+        // Lo que solo uso por dentro
+        PrivateDependencyModuleNames.AddRange(new string[] { "RenderCore" });
+
+        // El editor solo entra cuando se compila el editor
+        if (Target.bBuildEditor)
+        {
+            PrivateDependencyModuleNames.Add("UnrealEd");
+        }
+    }
+}
+```
+
+Fíjate en `Public` y `Private`: es exactamente la misma idea que `PUBLIC` y `PRIVATE` de CMake, que verás en el capítulo 1.6.
+
+Cada módulo se marca como `Runtime`, `Editor` o `Developer`. Al compilar el juego final, los módulos `Editor` quedan fuera. Además, mientras desarrollas, cada módulo es una DLL aparte, y en el juego final todo se enlaza en un solo ejecutable (build "monolítico"). Esa diferencia se entiende en el capítulo 1.5.
+
+## Cómo lo organiza Unity
+
+El núcleo de Unity está en C++ y es cerrado; tú programas en C#. Las APIs de C# están separadas en dos ensamblados: `UnityEngine` (runtime) y `UnityEditor` (solo editor). El código que usa APIs del editor se pone en carpetas `Editor/` o se envuelve en `#if UNITY_EDITOR`, para que no entre en el juego:
+
+```csharp title="Spawner.cs (Unity)"
+using UnityEngine;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
+
+public class Spawner : MonoBehaviour
+{
+    public GameObject enemigo;
+
+    void Start() { Instantiate(enemigo, transform.position, Quaternion.identity); }
+
+#if UNITY_EDITOR
+    // Solo en el editor: dibuja una etiqueta en la vista de escena
+    void OnDrawGizmos() { Handles.Label(transform.position, "Spawner"); }
+#endif
+}
+```
+
+Sin el `#if`, el juego no compila: `UnityEditor` no existe en el build final.
+
+Muchas partes nuevas de Unity, como los render pipelines URP y HDRP, son **paquetes** que se apoyan en una capa de render más baja (el Scriptable Render Pipeline). Es otra vez la idea de capas.
+
+## Cómo lo vas a organizar tú
+
+| Target | Tipo | Qué es | Desde |
+| --- | --- | --- | --- |
+| `Engine` | Biblioteca estática | El runtime: todas las capas del motor | Semana 1 |
+| `Sandbox` | Ejecutable | Un programa de prueba que usa el motor, como un juego mínimo | Semana 1 |
+| `Editor` | Ejecutable | El editor, que también usa `Engine` | Semana 15 |
+
+`Sandbox` y `Editor` dependen de `Engine`; `Engine` no depende de ninguno de los dos.
+
+Cuando el runtime necesite algo solo para el editor (por ejemplo, guardar el nombre legible de cada entidad), usarás la misma técnica que Unity: una macro que solo define el target del editor.
+
+```cmake
+# En el CMakeLists.txt del editor (semana 15)
+target_compile_definitions(Editor PRIVATE ENGINE_EDITOR=1)
+```
+
+```cpp
+struct Entidad {
+    uint32_t id;
+#ifdef ENGINE_EDITOR
+    std::string nombreEnEditor;   // no existe en el juego publicado
+#endif
+};
+```
+
+## Ejercicios
+
+<Ejercicio tipo="resuelto" titulo="¿Runtime o editor?">
+
+Decide dónde va cada pieza: en el runtime (viaja con el juego), solo en el editor, o repartida entre los dos.
+
+1. El importador de archivos FBX
+2. El sistema de audio
+3. El gizmo para mover objetos con el ratón
+4. El cargador de escenas desde disco
+5. El código que guarda escenas en disco
+
+<div slot="solucion">
+
+1. **Editor.** El juego no importa FBX: carga el formato propio del motor, que el importador generó antes. Es el "pipeline de contenido" del capítulo 1.1.
+2. **Runtime.** El juego suena.
+3. **Editor.** Un jugador nunca ve el gizmo.
+4. **Runtime.** El juego tiene que cargar sus niveles.
+5. **Normalmente editor**, con matices. El editor guarda las escenas que construyes. El runtime solo carga, salvo que el juego tenga "guardar partida", y eso suele ser un formato distinto y mucho más pequeño. Esta es la respuesta interesante: una misma funcionalidad (serializar) se reparte en dos mitades que viven en capas distintas.
+
+</div>
+</Ejercicio>
+
+<Ejercicio tipo="propuesto" titulo="El tercer tipo de módulo de Unreal">
+
+Además de `Runtime` y `Editor`, Unreal tiene módulos `Developer`.
+
+1. Averigua qué son y cuándo se incluyen en un build.
+2. Clasifica estas tres piezas como `Runtime`, `Editor` o `Developer`: una integración con RenderDoc para capturar frames, un comando de consola que hace aparecer enemigos, y un overlay con FPS y memoria usada.
+
+<div slot="pistas">
+<Pista nivel={1}>
+Busca "Unreal Engine module types" en la documentación oficial de Epic. Fíjate en qué configuraciones de build (Development, Shipping) entra cada tipo.
+</Pista>
+<Pista nivel={2}>
+La pregunta clave es: ¿lo necesita un jugador, solo un desarrollador mientras prueba el juego, o solo alguien dentro del editor?
+</Pista>
+</div>
+</Ejercicio>
+
+<MarcarLeido id="mg-s1-03" />

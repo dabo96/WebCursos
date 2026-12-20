@@ -1,0 +1,100 @@
+---
+title: '1.10 Repaso'
+description: Doce preguntas para comprobar que entendiste la Semana 1 antes de pedir la evaluación.
+---
+
+import Pregunta from '../../../../components/Pregunta.astro';
+import MarcarLeido from '../../../../components/MarcarLeido.astro';
+import { Aside } from '@astrojs/starlight/components';
+
+Respóndelas primero en tu cabeza o en una hoja, y solo después abre la respuesta. No son la evaluación: la evaluación usa preguntas distintas.
+
+<Pregunta n={1} seccion="1.1">
+<span slot="pregunta">raylib te da una función para dibujar un sprite y tú escribes el bucle principal. ¿Es librería, framework o motor? ¿Qué le faltaría para ser un motor?</span>
+
+Es una **librería**: el bucle es tuyo, así que no hay inversión de control. Para ser motor le faltaría un formato de datos propio (escenas, materiales) que el motor interprete, un pipeline de contenido y herramientas para editar esos datos sin programar.
+
+</Pregunta>
+
+<Pregunta n={2} seccion="1.2">
+<span slot="pregunta">Un compañero quiere que el renderer llame a una función del editor para mostrar estadísticas. ¿Qué regla rompe y cómo lo resolverías?</span>
+
+Rompe la regla de que **las dependencias solo bajan**: el renderer está debajo del editor, y el juego publicado arrastraría el editor. Lo resuelves invirtiendo la dirección: el renderer expone sus estadísticas (una estructura que se puede consultar, o un callback al que alguien se suscribe) y el editor las lee o se suscribe.
+
+</Pregunta>
+
+<Pregunta n={3} seccion="1.3">
+<span slot="pregunta">¿Por qué un script de Unity que usa `UnityEditor` impide compilar el juego si no está en una carpeta `Editor/` o dentro de `#if UNITY_EDITOR`?</span>
+
+Porque el ensamblado `UnityEditor` **no existe en el build del juego**. Al compilar el juego, ese `using` y las llamadas a la API del editor no tienen a qué referirse. La carpeta `Editor/` o el `#if UNITY_EDITOR` sacan ese código del build final.
+
+</Pregunta>
+
+<Pregunta n={4} seccion="1.4">
+<span slot="pregunta">Tienes `int contador = 0;` en un header incluido por `a.cpp` y `b.cpp`. ¿Qué error sale, en qué paso y por qué? ¿Cómo lo arreglas?</span>
+
+**LNK2005** (ya definido), en el **enlazado**. Cada `.cpp` es una unidad de traducción distinta y cada una recibe su propia definición de `contador`; el choque aparece al juntar los `.obj`. Se arregla con `extern int contador;` en el header y la definición en un solo `.cpp`, o con `inline int contador = 0;` (C++17).
+
+</Pregunta>
+
+<Pregunta n={5} seccion="1.4">
+<span slot="pregunta">Declaras `void Iniciar();` en un header, lo llamas desde `main.cpp` y nunca lo defines. ¿Compila `main.cpp`? ¿Enlaza el programa?</span>
+
+`main.cpp` **compila**: para compilar una llamada basta la declaración. El programa **no enlaza**: `main.obj` deja una referencia pendiente a `Iniciar` que nadie define, y sale LNK2019.
+
+</Pregunta>
+
+<Pregunta n={6} seccion="1.5">
+<span slot="pregunta">Al compilar una `.dll` en Windows obtienes también un `.lib`. ¿Qué contiene y para qué sirve?</span>
+
+Es la **biblioteca de importación**. No contiene el código, solo la lista de símbolos que la DLL exporta y en qué DLL están. Con ese `.lib` enlazas el `.exe`, que así queda preparado para que Windows cargue la DLL al arrancar.
+
+</Pregunta>
+
+<Pregunta n={7} seccion="1.5">
+<span slot="pregunta">¿Por qué el hot reload necesita una biblioteca dinámica y no funciona con una estática?</span>
+
+Porque una estática se **copia dentro del ejecutable al enlazar**: para cambiar su código hay que volver a enlazar y reiniciar el programa. Una DLL es un archivo aparte que el programa puede descargar (`FreeLibrary`) y volver a cargar (`LoadLibrary`) mientras corre.
+
+</Pregunta>
+
+<Pregunta n={8} seccion="1.6">
+<span slot="pregunta">¿Qué hace CMake al configurar y qué al compilar? ¿En cuál falla un `find_package`?</span>
+
+Al **configurar**, CMake ejecuta los `CMakeLists.txt`, detecta el compilador, busca dependencias y genera el sistema de build. Al **compilar**, ese sistema generado (Ninja, MSBuild) llama al compilador y al enlazador. `find_package` falla al **configurar**.
+
+</Pregunta>
+
+<Pregunta n={9} seccion="1.6">
+<span slot="pregunta">La biblioteca `A` incluye `<json.hpp>` en uno de sus headers públicos y enlaza la biblioteca JSON como `PRIVATE`. ¿Qué le pasa al ejecutable que enlaza con `A`?</span>
+
+Al compilar un `.cpp` del ejecutable que incluye el header de `A`, el preprocesador no encuentra `json.hpp`: **C1083**. `PRIVATE` no propagó la ruta de includes de JSON. Como el header público la necesita, el enlace debía ser `PUBLIC`, o el header no debería incluir `json.hpp`.
+
+</Pregunta>
+
+<Pregunta n={10} seccion="1.7">
+<span slot="pregunta">¿Qué es el toolchain file de vcpkg y por qué conviene ponerlo en un preset y no en el `CMakeLists.txt`?</span>
+
+Es un script que CMake ejecuta **antes de procesar el proyecto** y que le enseña dónde están los paquetes de vcpkg (y los instala según el manifiesto). Va en el preset porque depende de la máquina (dónde está vcpkg) y no del proyecto. Además tiene que aplicarse antes del primer `project()`, y el preset lo garantiza.
+
+</Pregunta>
+
+<Pregunta n={11} seccion="1.5 y 1.7">
+<span slot="pregunta">Tu programa compila, pero al hacer doble clic en el `.exe` Windows dice que falta `SDL3.dll`. Explica la causa.</span>
+
+El triplet predeterminado `x64-windows` compila SDL3 como **DLL**. El `.exe` se enlazó con su biblioteca de importación, así que Windows intenta cargar `SDL3.dll` al arrancar y no la encuentra junto al `.exe` ni en el `PATH`. Suele pasar al mover el `.exe` fuera de su carpeta de build, donde vcpkg había copiado la DLL.
+
+</Pregunta>
+
+<Pregunta n={12} seccion="1.7">
+<span slot="pregunta">Encontraste un tutorial que usa `SDL_QUIT` y compara el resultado de `SDL_Init` con `0`. ¿Qué te dice eso del tutorial?</span>
+
+Que es de **SDL2**. En SDL3 el evento es `SDL_EVENT_QUIT` y `SDL_Init` devuelve `bool` (`true` si sale bien). Copiar la comparación con `0` invertiría la lógica sin que el compilador avise.
+
+</Pregunta>
+
+<Aside type="tip" title="Siguiente paso">
+Si respondiste bien casi todas, termina el laboratorio y pide la evaluación. Si fallaste alguna, vuelve a su capítulo o pregúntame.
+</Aside>
+
+<MarcarLeido id="mg-s1-10" />

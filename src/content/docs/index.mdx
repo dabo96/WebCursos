@@ -1,0 +1,53 @@
+---
+title: WebCursos
+description: Cursos de programación con teoría, código, ejercicios y laboratorios.
+template: splash
+hero:
+  tagline: Cursos de programación con teoría, código, ejercicios resueltos y laboratorios. Cada semana se aprueba antes de pasar a la siguiente.
+  actions:
+    - text: Empezar Motor Gráfico I
+      link: motor-grafico/
+      icon: right-arrow
+    - text: Ver el temario
+      link: motor-grafico/temario/
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+## Cursos
+
+<CardGrid>
+  <LinkCard
+    title="Motor Gráfico I"
+    description="Arquitectura y renderizado en tiempo real. Construyes desde cero un motor con editor en C++20 y OpenGL 4.6. 16 semanas."
+    href="motor-grafico/"
+  />
+  <LinkCard
+    title="Desarrollo Android I"
+    description="Kotlin y Jetpack Compose. 16 semanas. Próximamente en este sitio."
+    href="android/"
+  />
+  <LinkCard
+    title="Desarrollo Web I"
+    description="React con TypeScript y Spring Boot. 16 semanas. Próximamente en este sitio."
+    href="web/"
+  />
+</CardGrid>
+
+## Cómo está hecho cada curso
+
+<CardGrid>
+  <Card title="Teoría por capítulos" icon="open-book">
+    Cada semana se divide en capítulos cortos, con snippets de código que puedes copiar y diagramas.
+  </Card>
+  <Card title="Ejercicios" icon="pencil">
+    Los **resueltos** traen la solución explicada, plegada hasta que la abras. Los **propuestos** traen pistas por niveles y los revisamos en el chat.
+  </Card>
+  <Card title="Laboratorio" icon="laptop">
+    Cada semana añade una pieza a tu proyecto. Recibes requisitos, hitos y pistas, nunca el código resuelto.
+  </Card>
+  <Card title="Evaluación" icon="approve-check">
+    Cuando terminas el laboratorio, pides la evaluación en el chat: teoría, ejercicio, depuración y defensa de tu código.
+  </Card>
+</CardGrid>

@@ -1,0 +1,36 @@
+---
+/** Botón para marcar un capítulo como leído. El progreso vive en el navegador (localStorage). */
+interface Props {
+  id: string;
+}
+const { id } = Astro.props;
+---
+
+<div class="marcar-leido not-content">
+  <button type="button" class="boton-curso" data-leido-id={id} aria-pressed="false">Marcar capítulo como leído</button>
+</div>
+
+<style>
+  .marcar-leido {
+    margin-top: 2.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--curso-borde);
+  }
+</style>
+
+<script>
+  import { leido, marcarLeido } from './progreso';
+  for (const b of document.querySelectorAll<HTMLButtonElement>('button[data-leido-id]')) {
+    const id = b.dataset.leidoId!;
+    const pintar = (v: boolean) => {
+      b.setAttribute('aria-pressed', String(v));
+      b.textContent = v ? '✓ Capítulo leído' : 'Marcar capítulo como leído';
+    };
+    pintar(leido(id));
+    b.addEventListener('click', () => {
+      const v = !leido(id);
+      marcarLeido(id, v);
+      pintar(v);
+    });
+  }
+</script>

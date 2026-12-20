@@ -1,0 +1,214 @@
+---
+title: '1.6 CMake'
+description: CMake como generador, las fases de configurar y compilar, targets y requisitos de uso PUBLIC, PRIVATE e INTERFACE.
+---
+
+import Ejercicio from '../../../../components/Ejercicio.astro';
+import Pista from '../../../../components/Pista.astro';
+import MarcarLeido from '../../../../components/MarcarLeido.astro';
+import { Aside, FileTree, Tabs, TabItem } from '@astrojs/starlight/components';
+
+CMake no compila nada: es un **generador**. Lee tus `CMakeLists.txt` y produce los archivos de un sistema de build real (Ninja, una solución `.sln` de Visual Studio, Makefiles), y ese sistema es el que llama al compilador. Por eso el mismo proyecto sirve en Windows con MSVC y en Linux con GCC.
+
+## Las dos fases
+
+1. **Configurar** (`cmake -S . -B build`). CMake ejecuta tus `CMakeLists.txt`, busca el compilador y las dependencias, y escribe el sistema de build en `build/`. Aquí fallan `find_package` y los errores de sintaxis de CMake.
+2. **Compilar** (`cmake --build build`). El sistema generado compila y enlaza. Aquí salen los errores `C` y `LNK` del capítulo 1.4.
+
+Si editas un `CMakeLists.txt`, el paso de compilar detecta el cambio y vuelve a configurar solo. La carpeta `build/` está **fuera del árbol de fuentes** (*out-of-source*): todo lo generado vive ahí, se puede borrar sin perder nada y nunca se sube a Git.
+
+<Aside type="caution" title="La caché de CMake">
+La primera configuración guarda decisiones en `build/CMakeCache.txt`: el compilador, el generador, el toolchain. Si cambias alguna de esas cosas, CMake no se entera. **Borra la carpeta `build/` y configura de nuevo.** Es la solución a la mitad de los problemas raros de CMake.
+</Aside>
+
+## Targets: la idea central
+
+CMake moderno gira alrededor de **targets**: cada biblioteca o ejecutable es un objeto con propiedades (fuentes, rutas de includes, definiciones, bibliotecas que enlaza). No se configuran variables globales; se le dice a cada target lo que necesita.
+
+| Comando | Qué hace |
+| --- | --- |
+| `cmake_minimum_required(VERSION 3.25)` | La versión mínima de CMake; va primero |
+| `project(Nombre LANGUAGES CXX)` | Nombra el proyecto y activa el lenguaje |
+| `add_library(Nombre STATIC a.cpp b.cpp)` | Crea un target de biblioteca estática |
+| `add_executable(Nombre main.cpp)` | Crea un target ejecutable |
+| `target_include_directories(Nombre PUBLIC carpeta)` | Rutas donde buscar headers |
+| `target_link_libraries(Nombre PRIVATE Otro)` | Enlaza `Nombre` con `Otro` y hereda sus requisitos |
+| `target_compile_features(Nombre PUBLIC cxx_std_20)` | Exige un estándar de C++ |
+| `target_compile_options(Nombre PRIVATE /W4)` | Opciones del compilador para ese target |
+| `add_subdirectory(carpeta)` | Procesa el `CMakeLists.txt` de esa carpeta |
+
+## PUBLIC, PRIVATE e INTERFACE
+
+Esta es la parte que más cuesta y la más importante. Cuando un target `A` enlaza con `B`, `A` recibe los **requisitos de uso** de `B`: sus rutas de includes, definiciones y bibliotecas. La palabra clave decide qué se propaga:
+
+| Palabra | Lo usa el target | Lo reciben quienes enlazan con el target |
+| --- | --- | --- |
+| `PRIVATE` | Sí | No |
+| `PUBLIC` | Sí | Sí |
+| `INTERFACE` | No | Sí |
+
+La regla para decidir: **¿aparece en mis headers públicos?** Si un header público de tu biblioteca incluye algo, quien use tu biblioteca también lo necesita: `PUBLIC`. Si solo lo usan tus `.cpp`: `PRIVATE`. `INTERFACE` es para bibliotecas que no compilan nada propio, como las de solo headers.
+
+```cmake
+# Matematica usa fmt solo dentro de vector.cpp, nunca en sus headers
+target_link_libraries(Matematica PRIVATE fmt::fmt)
+```
+
+Si `vector.h` incluyera `<fmt/core.h>`, ese `PRIVATE` rompería a cualquiera que use `Matematica` con un C1083: al compilar su `.cpp`, el preprocesador no encontraría el header de fmt. Esa es la conexión con el capítulo 1.4: `PRIVATE`, junto con las declaraciones adelantadas, evita que los headers pesados se contagien.
+
+## Compilar desde el editor
+
+<Tabs>
+<TabItem label="VS Code">
+
+La extensión **CMake Tools** hace las dos fases por ti. Al abrir la carpeta te pide elegir un **kit** (el compilador): elige el de Visual Studio Build Tools 2022, `amd64`. Luego configura sola. La barra de estado tiene botones para elegir el target, compilar y ejecutar.
+
+Por dentro sigue llamando a `cmake`. Si algo falla, el panel **Output → CMake/Build** muestra los comandos reales.
+
+</TabItem>
+<TabItem label="Chaski++ u otro editor">
+
+Escribe el código en el editor y compila desde una **Developer PowerShell for VS 2022**. Tiene que ser esa consola: es la que trae cargado el compilador MSVC.
+
+```powershell
+cmake -S . -B build -G Ninja    # configurar
+cmake --build build             # compilar
+.\build\calculadora\Calculadora.exe
+```
+
+Chaski++ todavía no compila proyectos CMake escritos a mano (necesita su `proyecto.json`), pero sí sirve para editarlos.
+
+</TabItem>
+</Tabs>
+
+Comandos que conviene conocer:
+
+```powershell
+cmake --build build --target Calculadora   # compila solo ese target
+cmake --build build --verbose              # muestra cada llamada a cl.exe y link.exe
+cmake --build build --config Release       # con el generador de Visual Studio (multi-config)
+```
+
+## Ejercicios
+
+<Ejercicio tipo="resuelto" titulo="Una biblioteca y un programa que la usa">
+
+Arma un proyecto con una biblioteca estática `Matematica` (un `Vec2` con suma y longitud) y un ejecutable `Calculadora` que la use. La biblioteca compila con advertencias altas, pero sin imponérselas a quien la use.
+
+<div slot="solucion">
+
+<FileTree>
+- calculadora-demo/
+  - CMakeLists.txt
+  - matematica/
+    - CMakeLists.txt
+    - include/
+      - matematica/
+        - vector.h
+    - src/
+      - vector.cpp
+  - calculadora/
+    - CMakeLists.txt
+    - src/
+      - main.cpp
+</FileTree>
+
+```cmake title="CMakeLists.txt (raíz)"
+cmake_minimum_required(VERSION 3.25)
+project(CalculadoraDemo LANGUAGES CXX)
+
+add_subdirectory(matematica)
+add_subdirectory(calculadora)
+```
+
+```cmake title="matematica/CMakeLists.txt"
+add_library(Matematica STATIC src/vector.cpp)
+
+# Quien use Matematica necesita encontrar include/matematica/vector.h
+target_include_directories(Matematica PUBLIC include)
+
+# Los headers usan C++20, así que quien los incluya también lo necesita
+target_compile_features(Matematica PUBLIC cxx_std_20)
+
+# Las advertencias son asunto de esta biblioteca, no de sus usuarios
+if(MSVC)
+  target_compile_options(Matematica PRIVATE /W4)
+else()
+  target_compile_options(Matematica PRIVATE -Wall -Wextra)
+endif()
+```
+
+```cpp title="matematica/include/matematica/vector.h"
+#pragma once
+
+namespace mat {
+
+struct Vec2 {
+    float x = 0, y = 0;
+};
+
+Vec2 sumar(Vec2 a, Vec2 b);
+float longitud(Vec2 v);
+
+}  // namespace mat
+```
+
+```cpp title="matematica/src/vector.cpp"
+#include "matematica/vector.h"
+#include <cmath>
+
+namespace mat {
+
+Vec2 sumar(Vec2 a, Vec2 b) { return {a.x + b.x, a.y + b.y}; }
+float longitud(Vec2 v) { return std::sqrt(v.x * v.x + v.y * v.y); }
+
+}  // namespace mat
+```
+
+```cmake title="calculadora/CMakeLists.txt"
+add_executable(Calculadora src/main.cpp)
+
+# Calculadora recibe de Matematica la ruta include/ y el C++20 (PUBLIC),
+# pero no sus advertencias (PRIVATE)
+target_link_libraries(Calculadora PRIVATE Matematica)
+```
+
+```cpp title="calculadora/src/main.cpp"
+#include <cstdio>
+#include "matematica/vector.h"
+
+int main() {
+    mat::Vec2 a{3, 0}, b{0, 4};
+    std::printf("longitud de a + b = %.1f\n", mat::longitud(mat::sumar(a, b)));
+}
+```
+
+Detalles que importan:
+
+- La carpeta `include/matematica/` repite el nombre de la biblioteca a propósito. Así el include se lee `"matematica/vector.h"`, y no choca con otro `vector.h` de otra biblioteca.
+- `Calculadora` enlaza con `PRIVATE` porque nadie enlaza con un ejecutable: no hay a quién propagarle nada.
+- No hay ninguna ruta escrita a mano en `Calculadora`: todo llega por `target_link_libraries`.
+
+</div>
+</Ejercicio>
+
+<Ejercicio tipo="propuesto" titulo="Decide PUBLIC o PRIVATE">
+
+Un motor tiene estos targets. Para cada `target_link_libraries`, decide la palabra clave y explica qué fallaría con la otra.
+
+1. `Audio` usa la biblioteca miniaudio solo dentro de `audio.cpp`.
+2. `Fisica` expone en `fisica.h` funciones que reciben y devuelven `mat::Vec2`, de `Matematica`.
+3. `Juego` (un ejecutable) usa `Audio` y `Fisica`.
+4. Pregunta extra: `Juego` también hace `#include "matematica/vector.h"` directamente, pero no enlaza con `Matematica`. ¿Compila? ¿Debería?
+
+<div slot="pistas">
+<Pista nivel={1}>
+Para cada caso, abre mentalmente el header público de la biblioteca y pregúntate qué `#include` tiene.
+</Pista>
+<Pista nivel={2}>
+Los requisitos `PUBLIC` se propagan en cadena: si `Fisica` enlaza `Matematica` como `PUBLIC`, quien enlaza `Fisica` también recibe los de `Matematica`. Para la pregunta extra, piensa en qué pasa si un día `Fisica` deja de usar `Matematica`.
+</Pista>
+</div>
+</Ejercicio>
+
+<MarcarLeido id="mg-s1-06" />

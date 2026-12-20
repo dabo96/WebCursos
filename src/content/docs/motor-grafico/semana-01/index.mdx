@@ -1,0 +1,53 @@
+---
+title: 'Semana 1 · Anatomía de un motor y proyecto base'
+description: Qué separa un motor de un juego y de una librería, cómo se ordenan sus capas y qué pasa entre tu código y el .exe.
+sidebar:
+  label: Introducción
+---
+
+import ProgresoSemana from '../../../../components/ProgresoSemana.astro';
+import { Aside } from '@astrojs/starlight/components';
+
+Esta semana aprendes qué separa un motor de un juego y de una librería, cómo se ordenan sus capas y qué pasa entre tu código y el `.exe`. Al final tienes el esqueleto del motor: una biblioteca `Engine`, un programa `Sandbox` que la usa y una ventana con SDL3.
+
+## Objetivos
+
+Al terminar la semana podrás:
+
+1. Explicar con tus palabras qué es un motor y en qué se diferencia de un framework, de una librería y de un juego.
+2. Dibujar las capas de un motor y justificar por qué las dependencias van solo hacia abajo.
+3. Distinguir el runtime del editor, con ejemplos de Unity y Unreal.
+4. Explicar qué hacen el preprocesador, el compilador y el enlazador, y reconocer de cuál de los tres viene un error.
+5. Elegir entre biblioteca estática y dinámica, y explicar qué genera cada una en Windows.
+6. Escribir un `CMakeLists.txt` con targets y dependencias `PUBLIC`/`PRIVATE`, y traer una dependencia con vcpkg.
+
+## Capítulos
+
+<ProgresoSemana
+  capitulos={[
+    { id: 'mg-s1-01', titulo: '1.1 Qué es un motor', href: '01-que-es-un-motor/' },
+    { id: 'mg-s1-02', titulo: '1.2 Las capas de un motor', href: '02-capas/' },
+    { id: 'mg-s1-03', titulo: '1.3 Runtime y editor', href: '03-runtime-y-editor/' },
+    { id: 'mg-s1-04', titulo: '1.4 Del código al ejecutable', href: '04-codigo-a-ejecutable/' },
+    { id: 'mg-s1-05', titulo: '1.5 Bibliotecas estáticas y dinámicas', href: '05-bibliotecas/' },
+    { id: 'mg-s1-06', titulo: '1.6 CMake', href: '06-cmake/' },
+    { id: 'mg-s1-07', titulo: '1.7 vcpkg y SDL3', href: '07-vcpkg-sdl3/' },
+    { id: 'mg-s1-08', titulo: '1.8 Preparar el entorno', href: '08-entorno/', nota: 'instalación' },
+    { id: 'mg-s1-09', titulo: '1.9 Laboratorio', href: '09-laboratorio/', nota: 'se entrega' },
+    { id: 'mg-s1-10', titulo: '1.10 Repaso', href: '10-repaso/' },
+  ]}
+/>
+
+El progreso se guarda en este navegador: al final de cada capítulo hay un botón para marcarlo como leído.
+
+## Cómo usar esta semana
+
+1. Lee los capítulos 1.1 a 1.7 en orden. Haz los ejercicios resueltos intentándolos primero, antes de abrir la solución.
+2. Los ejercicios propuestos son opcionales, pero son el mejor entrenamiento para la evaluación. Envíame tus respuestas en el chat.
+3. Prepara el entorno (1.8) y haz el laboratorio (1.9).
+4. Repasa con las preguntas de 1.10.
+5. Envíame la entrega del laboratorio y te doy la evaluación.
+
+<Aside type="note" title="Tiempo estimado">
+Unas 2 horas de teoría y entre 4 y 6 horas de laboratorio. La instalación de herramientas puede sumar una hora la primera vez.
+</Aside>

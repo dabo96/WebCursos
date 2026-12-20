@@ -1,0 +1,147 @@
+---
+title: '1.5 Bibliotecas estáticas y dinámicas'
+description: .lib y .dll, bibliotecas de importación, exportar símbolos, cargar una DLL en tiempo de ejecución y cómo eso da el hot reload.
+---
+
+import Ejercicio from '../../../../components/Ejercicio.astro';
+import Pista from '../../../../components/Pista.astro';
+import MarcarLeido from '../../../../components/MarcarLeido.astro';
+import { Aside, FileTree } from '@astrojs/starlight/components';
+
+Una biblioteca estática se copia dentro del ejecutable al enlazar; una dinámica queda en un archivo aparte que se carga al ejecutar. Tu `Engine` va a ser estática este curso, pero conviene entender las dos, porque los motores grandes usan ambas.
+
+## Biblioteca estática (`.lib` en MSVC, `.a` en GCC)
+
+Es un paquete de archivos objeto, nada más. Al enlazar `Sandbox.exe`, el enlazador saca de `Engine.lib` los objetos que se usan y los copia dentro del `.exe`. Después, el `.lib` ya no hace falta para ejecutar.
+
+## Biblioteca dinámica (`.dll` en Windows, `.so` en Linux)
+
+Es un módulo ejecutable por su cuenta, con código y datos, que Windows carga en memoria cuando el programa arranca (o cuando el programa lo pide). En Windows tiene tres particularidades:
+
+- **Exportar símbolos.** Por defecto, una DLL no ofrece nada hacia afuera. Hay que marcar lo que se exporta con `__declspec(dllexport)` al compilar la DLL y con `__declspec(dllimport)` al usarla. Se suele hacer con una macro que cambia según quién compila.
+- **Biblioteca de importación.** Al compilar `Engine.dll`, MSVC genera también un `Engine.lib` pequeño, que no tiene el código, solo la lista de lo que la DLL exporta. Con ese `.lib` enlazas el `.exe`, y Windows carga la DLL al arrancar.
+- **Ubicación.** La DLL tiene que estar junto al `.exe` (o en el `PATH`). Si no está, Windows muestra "no se encontró Engine.dll" antes de llegar a tu `main`. Te va a pasar con `SDL3.dll` en el laboratorio.
+
+```cpp title="engine_api.h (concepto: no es parte del laboratorio)"
+#pragma once
+
+#ifdef ENGINE_BUILDING_DLL
+    #define ENGINE_API __declspec(dllexport)   // compilando la DLL
+#else
+    #define ENGINE_API __declspec(dllimport)   // usándola desde otro programa
+#endif
+
+class ENGINE_API Window { /* ... */ };
+```
+
+El target de la DLL define `ENGINE_BUILDING_DLL` (con `target_compile_definitions(Engine PRIVATE ENGINE_BUILDING_DLL)`); los programas que la usan no, así que reciben la versión `dllimport`.
+
+## Cargar una DLL en tiempo de ejecución
+
+Hay una tercera forma de usar una DLL: **cargarla mientras el programa corre**, con `LoadLibrary`, y buscar funciones con `GetProcAddress`, sin enlazarla. Así funcionan los plugins y el **hot reload**: el código del juego vive en una DLL; cuando la recompilas, el motor la descarga, carga la nueva y sigue corriendo. Es lo que hace la plantilla "Motor con hot reload" de Chaski++, y lo que hace Unreal con Live Coding.
+
+## Cuándo usar cada una
+
+| | Estática | Dinámica |
+| --- | --- | --- |
+| Qué entregas | Un solo `.exe` | El `.exe` y sus `.dll` |
+| Tiempo de enlace | Más largo: copia todo | Más corto: solo referencias |
+| Optimización | El enlazador puede optimizar entre la biblioteca y el programa | Cada módulo se optimiza por separado |
+| Compartir entre programas | Cada programa lleva su copia | Una sola copia en disco y en memoria |
+| Recargar sin cerrar el programa | No | Sí, cargando con `LoadLibrary` |
+| Exportar símbolos | No hace falta | Hay que marcarlos (en Windows) |
+| Ejemplo en motores | Unreal en el juego final (monolítico) | Unreal en el editor: un módulo, una DLL |
+
+Para este curso, estática: no hay que exportar nada, no hay que copiar DLLs propias y el depurador funciona sin sorpresas. SDL3, en cambio, te va a llegar como DLL desde vcpkg, y eso te enseña el otro caso.
+
+## Ejercicios
+
+<Ejercicio tipo="resuelto" titulo="Un plugin que se carga en tiempo de ejecución">
+
+Escribe un programa `host` que cargue `plugin.dll` mientras corre, busque dos funciones y las llame, sin enlazar el plugin.
+
+<div slot="solucion">
+
+<FileTree>
+- plugins/
+  - CMakeLists.txt
+  - plugin.cpp
+  - host.cpp
+</FileTree>
+
+```cpp title="plugin.cpp"
+// extern "C" quita la decoración de nombres (capítulo 1.4):
+// así el símbolo exportado se llama exactamente "Sumar", y GetProcAddress lo encuentra.
+extern "C" __declspec(dllexport) int Sumar(int a, int b) { return a + b; }
+extern "C" __declspec(dllexport) const char* Nombre() { return "plugin v1"; }
+```
+
+```cpp title="host.cpp"
+#include <windows.h>
+#include <cstdio>
+
+using FnSumar = int (*)(int, int);
+using FnNombre = const char* (*)();
+
+int main() {
+    HMODULE dll = LoadLibraryW(L"plugin.dll");
+    if (!dll) {
+        std::printf("No se pudo cargar plugin.dll (error %lu)\n", GetLastError());
+        return 1;
+    }
+
+    // GetProcAddress devuelve un puntero genérico: hay que convertirlo al tipo real.
+    auto sumar = reinterpret_cast<FnSumar>(GetProcAddress(dll, "Sumar"));
+    auto nombre = reinterpret_cast<FnNombre>(GetProcAddress(dll, "Nombre"));
+    if (!sumar || !nombre) {
+        std::printf("La DLL no exporta las funciones esperadas\n");
+        FreeLibrary(dll);
+        return 1;
+    }
+
+    std::printf("%s: 2 + 3 = %d\n", nombre(), sumar(2, 3));
+    FreeLibrary(dll);
+}
+```
+
+```cmake title="CMakeLists.txt"
+cmake_minimum_required(VERSION 3.25)
+project(Plugins LANGUAGES CXX)
+
+add_library(plugin SHARED plugin.cpp)   # SHARED: una DLL
+add_executable(host host.cpp)
+
+# host no enlaza plugin, pero queremos que se compile antes
+add_dependencies(host plugin)
+```
+
+Puntos que conviene notar:
+
+- `host` **no** tiene `target_link_libraries(host PRIVATE plugin)`. Si lo tuviera, la DLL se cargaría al arrancar (enlace normal con su biblioteca de importación) y ya no sería un plugin.
+- Sin `extern "C"`, el símbolo exportado sería `?Sumar@@YAHHH@Z` y `GetProcAddress(dll, "Sumar")` devolvería `nullptr`.
+- Si la firma que pones en `FnSumar` no coincide con la real, nadie te avisa: el programa llama con los tipos equivocados. Es el precio de saltarse el enlazador.
+
+</div>
+</Ejercicio>
+
+<Ejercicio tipo="propuesto" titulo="Hot reload en miniatura">
+
+Modifica el ejercicio anterior para que `host` sea un bucle: cada segundo imprime `Nombre()`, y si escribes `r` y Enter, descarga el plugin y lo vuelve a cargar. La prueba: con `host` corriendo, cambia `"plugin v1"` por `"plugin v2"`, recompila solo `plugin` y pulsa `r`.
+
+Vas a chocar con un problema: con la DLL cargada, el enlazador no puede sobrescribir `plugin.dll`. Resuélvelo.
+
+<div slot="pistas">
+<Pista nivel={1}>
+Fíjate en el mensaje del enlazador al recompilar con `host` abierto: dice qué archivo no puede abrir y por qué.
+</Pista>
+<Pista nivel={2}>
+Windows bloquea el archivo de una DLL cargada. Si `host` no carga `plugin.dll` sino una **copia** con otro nombre, el original queda libre para que el enlazador lo reemplace.
+</Pista>
+</div>
+</Ejercicio>
+
+<Aside type="caution" title="Opcional, pero vale la pena">
+El hot reload no es parte del laboratorio de esta semana. Este ejercicio es para entender qué hace por dentro la plantilla de Chaski++ y Live Coding de Unreal.
+</Aside>
+
+<MarcarLeido id="mg-s1-05" />

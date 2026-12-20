@@ -1,0 +1,23 @@
+---
+/**
+ * Pista plegable.
+ * - Con `nivel`: pista por niveles (1 dónde mirar, 2 qué concepto, 3 qué cambiar).
+ * - Con `sintoma`: pista para un error concreto ("Si te sale: …"). Se puede combinar con `nivel`.
+ */
+interface Props {
+  nivel?: 1 | 2 | 3;
+  sintoma?: string;
+}
+const { nivel, sintoma } = Astro.props;
+const nombres = { 1: 'dónde mirar', 2: 'qué concepto está en juego', 3: 'qué cambiar' } as const;
+const resumen = sintoma
+  ? nivel
+    ? `Si te sale: ${sintoma} (pista ${nivel})`
+    : `Si te sale: ${sintoma}`
+  : `Pista ${nivel ?? 1} · ${nombres[nivel ?? 1]}`;
+---
+
+<details class="pista">
+  <summary>{resumen}</summary>
+  <slot />
+</details>

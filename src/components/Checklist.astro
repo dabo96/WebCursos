@@ -1,0 +1,74 @@
+---
+/** Lista de comprobación que recuerda lo marcado en el navegador. Admite `código` entre comillas invertidas. */
+interface Props {
+  id: string;
+  items: string[];
+}
+const { id, items } = Astro.props;
+const escapar = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const conCodigo = (s: string) => escapar(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+---
+
+<ul class="checklist not-content" data-checklist-id={id}>
+  {
+    items.map((texto, i) => (
+      <li>
+        <label>
+          <input type="checkbox" data-i={i} />
+          <span set:html={conCodigo(texto)} />
+        </label>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .checklist {
+    list-style: none;
+    padding: 0;
+    margin-block: 1rem;
+    display: grid;
+    gap: 0.4rem;
+  }
+  label {
+    display: flex;
+    gap: 0.6rem;
+    align-items: baseline;
+    cursor: pointer;
+  }
+  input {
+    accent-color: var(--sl-color-accent);
+    transform: translateY(0.1rem);
+  }
+  input:checked + span {
+    color: var(--sl-color-gray-3);
+    text-decoration: line-through;
+  }
+  code {
+    font-size: 0.9em;
+    background: var(--sl-color-bg-inline-code);
+    padding: 0.05rem 0.3rem;
+    border-radius: 0.25rem;
+  }
+</style>
+
+<script>
+  import { leer, escribir } from './progreso';
+  for (const lista of document.querySelectorAll<HTMLElement>('[data-checklist-id]')) {
+    const clave = 'check:' + lista.dataset.checklistId;
+    let marcados: number[] = [];
+    try {
+      marcados = JSON.parse(leer(clave) ?? '[]');
+    } catch {
+      marcados = [];
+    }
+    const cajas = [...lista.querySelectorAll<HTMLInputElement>('input[data-i]')];
+    for (const c of cajas) {
+      c.checked = marcados.includes(Number(c.dataset.i));
+      c.addEventListener('change', () => {
+        const ahora = cajas.filter((x) => x.checked).map((x) => Number(x.dataset.i));
+        escribir(clave, JSON.stringify(ahora));
+      });
+    }
+  }
+</script>

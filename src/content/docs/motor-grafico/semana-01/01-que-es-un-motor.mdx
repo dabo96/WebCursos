@@ -1,0 +1,121 @@
+---
+title: '1.1 Qué es un motor'
+description: Motor, framework, librería y juego. Inversión de control y diseño guiado por datos.
+---
+
+import Ejercicio from '../../../../components/Ejercicio.astro';
+import Pista from '../../../../components/Pista.astro';
+import MarcarLeido from '../../../../components/MarcarLeido.astro';
+import { Aside } from '@astrojs/starlight/components';
+
+Un motor es el software reutilizable que resuelve lo que tienen en común muchos juegos (dibujar, leer input, reproducir sonido, cargar recursos, organizar la escena) y deja fuera lo que es propio de un juego.
+
+La prueba práctica: **si puedes hacer un juego distinto cambiando solo datos y scripts, sin tocar el código del motor, lo que tienes es un motor.**
+
+## Motor, framework, librería y juego
+
+| Pieza | Qué te da | Quién controla el programa | Ejemplos |
+| --- | --- | --- | --- |
+| Librería | Funciones que llamas cuando quieres | Tu código | stb_image, GLM, nlohmann/json |
+| Framework | Una estructura que llama a tu código en momentos fijos | El framework | MonoGame, Phaser |
+| Motor | Subsistemas completos, formato de datos propio y herramientas | El motor; tu juego son datos y scripts | Unity, Unreal, Godot |
+| Juego | Contenido y reglas concretas | — | Hollow Knight, Celeste |
+
+La diferencia entre librería y framework tiene nombre: **inversión de control**. Con una librería, tu `main` manda y llama a la librería. Con un framework, el framework tiene el bucle principal y llama a tu código.
+
+```cpp title="Librería: tú tienes el bucle"
+int main() {
+    Ventana v = crear_ventana(800, 600);   // tú llamas a la librería
+    while (!v.debe_cerrarse()) {
+        procesar_eventos(v);
+        actualizar_mi_juego();             // tu código
+        dibujar_mi_juego();
+    }
+}
+```
+
+```cpp title="Framework: el framework tiene el bucle"
+class MiJuego : public Framework::Juego {
+    void Update(float dt) override { /* el framework te llama */ }
+    void Draw() override { /* y aquí también */ }
+};
+
+int main() {
+    MiJuego juego;
+    juego.Run();   // el bucle está dentro de Run(): ya no es tuyo
+}
+```
+
+Un motor va más allá del framework: además define **cómo se describen los datos del juego** y trae **herramientas para editarlos**.
+
+## Data-driven: el juego son datos
+
+En un motor bien hecho, la mayor parte de un juego no es código C++ sino datos que el motor interpreta: escenas, materiales, animaciones, configuraciones. Cuando en Unity arrastras un modelo a la escena y le cambias el material, no compilas nada; el motor lee esos datos y los dibuja.
+
+Es el objetivo de diseño que vas a perseguir todo el curso: **cada vez que algo pueda ser un dato en lugar de código, que sea un dato.** Por ejemplo, la escena de la semana 14 será un archivo JSON como este, que el motor carga sin recompilar:
+
+```json title="escenas/demo.json (semana 14)"
+{
+  "entidades": [
+    { "nombre": "Cámara", "transform": { "posicion": [0, 2, 6] }, "camara": { "fov": 60 } },
+    { "nombre": "Casco", "transform": { "posicion": [0, 0, 0] }, "malla": "assets/casco.gltf" }
+  ]
+}
+```
+
+## Lo que hace que un motor sea un motor
+
+- **Separación motor/juego.** El código del motor no sabe nada de ningún juego concreto. Si en `Engine` aparece la palabra "Pokémon", algo está mal.
+- **Subsistemas.** Plataforma, render, audio, física, recursos, escena. Cada uno con una interfaz clara.
+- **Pipeline de contenido.** Los archivos de los artistas (PNG, glTF, WAV) se importan a un formato que el motor carga rápido.
+- **Herramientas.** Un editor donde se construye el juego sin programar.
+
+En este curso construyes las cuatro cosas, a escala pequeña.
+
+## Ejercicios
+
+<Ejercicio tipo="resuelto" titulo="Clasifica estas piezas">
+
+Para cada una, decide si es librería, framework o motor, y justifícalo con dos preguntas: **¿quién tiene el bucle principal?** y **¿define un formato de datos y herramientas para editarlos?**
+
+1. GLM
+2. raylib
+3. SDL3
+4. Unity
+
+<div slot="solucion">
+
+1. **GLM: librería.** Solo te da tipos y funciones matemáticas (`glm::vec3`, `glm::perspective`). No tiene bucle ni datos propios.
+2. **raylib: librería.** Aunque está pensada para juegos, el bucle `while (!WindowShouldClose())` lo escribes tú. No define formato de escena ni trae editor.
+3. **SDL3: librería, con un modo framework opcional.** Normalmente tú escribes el bucle y llamas a `SDL_PollEvent`. Pero si defines `SDL_MAIN_USE_CALLBACKS`, SDL toma el bucle y te llama a ti (`SDL_AppIterate`, `SDL_AppEvent`): ahí se comporta como framework. Es un buen ejemplo de que la línea depende de **quién controla**, no del nombre.
+4. **Unity: motor.** Tiene el bucle (tus scripts reciben `Update()`), define el formato de escenas, prefabs y materiales, y trae el editor.
+
+</div>
+</Ejercicio>
+
+<Ejercicio tipo="propuesto" titulo="Cuatro casos menos obvios">
+
+Clasifica y justifica con las mismas dos preguntas:
+
+1. MonoGame
+2. Dear ImGui
+3. Bevy (motor en Rust que hoy no tiene editor visual)
+4. Phaser (juegos 2D para el navegador)
+
+Para Bevy, decide además si le falta algo para ser motor según la definición de este capítulo, y qué.
+
+<div slot="pistas">
+<Pista nivel={1}>
+Busca un "hola mundo" de cada uno en su documentación oficial y fíjate quién escribe el `while` o el equivalente a `Run()`.
+</Pista>
+<Pista nivel={2}>
+La inversión de control decide entre librería y framework. Lo que separa un framework de un motor son los datos y las herramientas: ¿puedes hacer otro juego cambiando solo datos?
+</Pista>
+</div>
+</Ejercicio>
+
+<Aside type="tip">
+No hay una frontera perfecta entre framework y motor. Lo que importa en la evaluación es que tu justificación use los criterios (quién controla, datos, herramientas), no que aciertes una etiqueta.
+</Aside>
+
+<MarcarLeido id="mg-s1-01" />

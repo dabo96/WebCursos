@@ -1,0 +1,180 @@
+---
+title: '1.9 Laboratorio · El esqueleto del motor'
+description: Un repositorio con CMake, la biblioteca estática Engine, el ejecutable Sandbox y una ventana con SDL3 que se cierra limpiamente.
+sidebar:
+  label: '1.9 Laboratorio'
+---
+
+import Pista from '../../../../components/Pista.astro';
+import Checklist from '../../../../components/Checklist.astro';
+import MarcarLeido from '../../../../components/MarcarLeido.astro';
+import { Aside, FileTree, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+**En una frase:** construyes un proyecto C++ con dos piezas. `Engine` es una biblioteca que sabe abrir una ventana usando SDL3. `Sandbox` es un programa que usa esa biblioteca para abrir la ventana. Todo se compila con CMake, con los `CMakeLists.txt` escritos a mano.
+
+<Aside type="caution" title="El código lo escribes tú">
+Esta página da requisitos, hitos y pistas para los errores más comunes. Si te atascas más allá, pídeme la pista de nivel 3 en el chat, o pégame el error completo del compilador o de CMake (las primeras líneas suelen tener la causa).
+</Aside>
+
+## Cómo queda el repo
+
+<FileTree>
+- motor-grafico/
+  - CMakeLists.txt raíz: nombra el proyecto y agrega las dos subcarpetas
+  - CMakePresets.json le dice a CMake dónde está vcpkg
+  - vcpkg.json declara que el proyecto necesita SDL3
+  - .gitignore ignora build/
+  - engine/
+    - CMakeLists.txt crea el target Engine (STATIC)
+    - include/
+      - engine/ headers públicos: lo único que ve Sandbox
+    - src/ los .cpp; aquí, y solo aquí, se llama a SDL
+  - sandbox/
+    - CMakeLists.txt crea Sandbox y lo enlaza con Engine
+    - src/
+      - main.cpp crea la ventana usando tu motor
+</FileTree>
+
+Los nombres de las clases y archivos dentro de `include/engine/` y `src/` los eliges tú.
+
+## Requisitos
+
+1. **Estructura.** La raíz tiene un `CMakeLists.txt` que agrega `engine/` y `sandbox/`, cada una con su propio `CMakeLists.txt`. Los headers públicos del motor van en `engine/include/engine/` y los `.cpp` en `engine/src/`.
+2. **Targets.** `Engine` es `STATIC`; `Sandbox` es un ejecutable que enlaza con `Engine`. Ambos en C++20, exigido con `target_compile_features`.
+3. **Dependencias.** SDL3 llega por vcpkg en modo manifiesto (`vcpkg.json`). El toolchain se configura en un `CMakePresets.json` que toma la ruta de `VCPKG_ROOT`, no una ruta escrita a mano.
+4. **Capas.** Toda llamada a funciones de SDL vive en `Engine`. `Sandbox` solo usa la API de tu motor. La única excepción permitida es incluir `<SDL3/SDL_main.h>` en el `main.cpp` de `Sandbox`.
+5. **API del motor.** La diseñas tú. Como mínimo, `Sandbox` debe poder elegir el título y el tamaño de la ventana y ejecutar el bucle principal hasta que se pida salir.
+6. **Cierre limpio.** La ventana se cierra con el botón X y con la tecla Escape. Los recursos se liberan en orden inverso a su creación, y la liberación no depende de que alguien recuerde llamar a una función de limpieza (piensa en destructores).
+7. **Errores.** Si SDL falla al iniciar o al crear la ventana, el programa imprime el mensaje de `SDL_GetError()` y termina con un código distinto de 0.
+8. **Advertencias.** `Engine` y `Sandbox` compilan con `/W4` (o `-Wall -Wextra` en GCC y Clang) y sin ninguna advertencia propia.
+9. **Git.** `build/` no se sube al repo. Mínimo tres commits que muestren el avance, no uno solo al final.
+
+## Hitos
+
+Cada hito termina en algo que puedes compilar y probar. Haz un commit al cerrar cada uno.
+
+<Steps>
+
+1. **Herramientas.** Todo lo del capítulo [1.8](../08-entorno/) responde en la Developer PowerShell.
+
+2. **Esqueleto, todavía sin SDL.** Crea las carpetas, el `.gitignore` y los tres `CMakeLists.txt`. `Engine` expone una sola función trivial (por ejemplo, una que devuelva `"Motor v0.1"`) y `Sandbox` la imprime en consola. Así compruebas que la biblioteca y el ejecutable están bien conectados antes de meter SDL. El ejercicio resuelto del capítulo [1.6](../06-cmake/) tiene la misma forma.
+
+   **Listo cuando:** `Sandbox` imprime el texto.
+
+   <Pista sintoma="LNK2019 con el nombre de tu función">
+   Lee el símbolo que pide y pregúntate qué `.cpp` lo define y si ese `.cpp` aparece en `add_library` (capítulo 1.4).
+   </Pista>
+   <Pista sintoma="C1083 al incluir el header del motor desde Sandbox">
+   `Sandbox` recibe las rutas de includes de `Engine` solo si `Engine` las declaró como `PUBLIC` (capítulo 1.6).
+   </Pista>
+
+3. **SDL3 con vcpkg.** Escribe `vcpkg.json` con `sdl3` y `CMakePresets.json` con el toolchain. Vuelve a configurar. Al terminar, vcpkg imprime qué `find_package` y qué `target_link_libraries` usar para SDL3; ponlos en el `CMakeLists.txt` de `engine/`. Todavía no escribes código de SDL.
+
+   **Listo cuando:** configura y compila sin errores, y en la salida aparece vcpkg instalando SDL3.
+
+   <Pista sintoma="no encuentra el paquete SDL3 al configurar" nivel={1}>
+   Mira las primeras líneas de la configuración: ¿aparece vcpkg instalando paquetes? Si no, el toolchain no se aplicó.
+   </Pista>
+   <Pista sintoma="no encuentra el paquete SDL3 al configurar" nivel={2}>
+   El toolchain solo se aplica en la **primera** configuración de una carpeta de build. Si configuraste antes sin preset, la caché manda: borra la carpeta de build y configura de nuevo con el preset.
+   </Pista>
+
+4. **La ventana.** Diseña la API: qué clase o funciones expone tu motor. En los `.cpp` de `Engine` va lo de SDL: iniciar, crear la ventana, el bucle con `SDL_PollEvent` y la limpieza. `Sandbox` solo crea la ventana con un título y un tamaño, y la deja correr.
+
+   **Listo cuando:** la ventana abre con tu título y se cierra con la X.
+
+   <Pista sintoma="error de enlazado sobre main o WinMain">
+   Relee el aviso del punto de entrada en el capítulo [1.7](../07-vcpkg-sdl3/).
+   </Pista>
+   <Pista sintoma="la ventana aparece pero Windows dice que no responde">
+   Windows marca así a una ventana que no vacía su cola de eventos. El bucle tiene que llamar a `SDL_PollEvent` en cada vuelta, hasta que devuelva `false`.
+   </Pista>
+
+5. **Pulido.** La tecla Escape también cierra. Si SDL falla, se imprime `SDL_GetError()` y el programa sale con un código distinto de 0. Compila con `/W4` sin advertencias. La limpieza va en el destructor.
+
+   **Listo cuando:** se cumplen los requisitos 6 a 8.
+
+   <Pista sintoma="no sé cómo detectar la tecla Escape">
+   El ejercicio propuesto del capítulo [1.7](../07-vcpkg-sdl3/) te lleva justo a las dos cosas que necesitas del wiki: el tipo de evento y el campo donde viene la tecla.
+   </Pista>
+   <Pista sintoma="advertencia C4100 (parámetro sin usar) por argc y argv">
+   Tienen que estar en la firma de `main` por SDL, pero puedes marcarlos con `[[maybe_unused]]`.
+   </Pista>
+
+6. **Release y fuera del editor.** Agrega un preset de Release, compila con él y ejecuta el `.exe` con doble clic desde su carpeta de build.
+
+   **Listo cuando:** la ventana abre igual que en Debug.
+
+   <Pista sintoma="Windows dice que falta SDL3.dll" nivel={1}>
+   Mira en qué carpeta está el `.exe` y en cuál está la DLL.
+   </Pista>
+   <Pista sintoma="Windows dice que falta SDL3.dll" nivel={2}>
+   vcpkg copia las DLL junto al `.exe` al compilar. Si moviste o copiaste el `.exe` a otro sitio, la DLL no fue con él (capítulo 1.5).
+   </Pista>
+
+</Steps>
+
+## Cómo compilar según tu editor
+
+<Tabs>
+<TabItem label="VS Code">
+
+Abre la carpeta con `code .` desde la Developer PowerShell. CMake Tools detecta el `CMakePresets.json` y te deja elegir el preset en la barra de estado; desde ahí compilas y ejecutas. En el hito 2, antes de tener presets, elige el kit de Build Tools 2022 `amd64`.
+
+</TabItem>
+<TabItem label="Chaski++ + terminal">
+
+Edita en Chaski++ y compila en la Developer PowerShell, desde la carpeta del proyecto:
+
+```powershell
+# Hito 2, sin presets todavía
+cmake -S . -B build -G Ninja
+cmake --build build
+.\build\sandbox\Sandbox.exe
+
+# Desde el hito 3, con presets
+cmake --preset <tu preset>
+cmake --build --preset <tu preset>
+.\build\<tu preset>\sandbox\Sandbox.exe
+```
+
+La ruta del `.exe` depende del `binaryDir` de tu preset; la de arriba sigue el ejemplo del capítulo 1.7.
+
+</TabItem>
+</Tabs>
+
+## Decisiones que tienes que justificar
+
+No hay una sola respuesta correcta; lo que se evalúa es que la justificación sea coherente con la teoría.
+
+- ¿SDL3 se enlaza con `Engine` como `PUBLIC` o como `PRIVATE`? Depende de si tus headers públicos incluyen headers de SDL, y del requisito 4.
+- ¿Cómo se llaman y qué responsabilidad tienen las clases o funciones de tu API?
+- ¿Qué pasa si `Sandbox` crea dos ventanas, o ninguna? No hace falta soportarlo, pero sí saber qué haría tu código.
+
+## Qué entregas
+
+Cuando termines, envíame en el chat:
+
+1. **El enlace al commit final** en GitHub, con al menos tres commits en el historial.
+2. **Una captura** con la ventana abierta y la terminal visible.
+3. **Una nota de unas 10 líneas:** las decisiones de arriba con su justificación, los errores que encontraste y cómo los resolviste, y qué parte te costó más.
+
+Con eso te doy la evaluación: preguntas de teoría, un ejercicio corto, una pregunta de depuración o predicción y la defensa de tu código. Cada componente tiene que quedar "logrado" para pasar a la semana 2.
+
+## Lista de comprobación
+
+<Checklist
+  id="mg-s1-lab"
+  items={[
+    'Configura y compila con el preset desde una carpeta de build vacía',
+    'Ningún archivo de `sandbox/` llama a funciones `SDL_*`',
+    'La ventana cierra con X y con Escape; el código de salida es 0',
+    'Al forzar un error a propósito (por ejemplo, invirtiendo por un momento la condición que comprueba `SDL_Init`), se muestra el mensaje y sale con código distinto de 0',
+    'Cero advertencias con `/W4`',
+    'Funciona en Debug y en Release',
+    '`build/` está en `.gitignore` y hay al menos tres commits',
+    'Tengo el enlace al commit, la captura y la nota',
+  ]}
+/>
+
+<MarcarLeido id="mg-s1-09" />

@@ -1,0 +1,160 @@
+/* Paleta: ámbar, el color de la forja. */
+:root {
+  --sl-color-accent-low: hsl(24, 55%, 19%);
+  --sl-color-accent: hsl(24, 95%, 58%);
+  --sl-color-accent-high: hsl(28, 95%, 84%);
+  --curso-ok: var(--sl-color-green);
+  --curso-ok-low: var(--sl-color-green-low);
+  --curso-mal: var(--sl-color-red);
+  --curso-mal-low: var(--sl-color-red-low);
+  --curso-borde: var(--sl-color-gray-5);
+  --curso-fondo: var(--sl-color-gray-6);
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-high: hsl(22, 80%, 27%);
+  --sl-color-accent: hsl(22, 90%, 44%);
+  --sl-color-accent-low: hsl(28, 95%, 91%);
+  --curso-ok: hsl(140, 60%, 30%);
+  --curso-ok-low: hsl(140, 55%, 92%);
+  --curso-mal: hsl(350, 65%, 42%);
+  --curso-mal-low: hsl(350, 80%, 95%);
+  --curso-borde: var(--sl-color-gray-5);
+  --curso-fondo: var(--sl-color-gray-7, #f6f6f6);
+}
+
+/* Bloques del curso: ejercicios, pistas, preguntas. */
+.sl-markdown-content .bloque {
+  border: 1px solid var(--curso-borde);
+  border-radius: 0.6rem;
+  padding: 1rem 1.25rem;
+  background: var(--curso-fondo);
+}
+
+.sl-markdown-content .bloque > header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+
+.sl-markdown-content .etiqueta {
+  font-size: var(--sl-text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.ejercicio--resuelto .etiqueta {
+  background: var(--sl-color-accent-low);
+  color: var(--sl-color-accent-high);
+}
+
+.ejercicio--propuesto .etiqueta {
+  background: var(--sl-color-blue-low);
+  color: var(--sl-color-blue-high);
+}
+
+:root[data-theme='light'] .ejercicio--propuesto .etiqueta {
+  background: hsl(234, 88%, 93%);
+  color: hsl(234, 70%, 35%);
+}
+
+.sl-markdown-content .bloque > header strong {
+  color: var(--sl-color-white);
+  font-size: var(--sl-text-lg);
+}
+
+.sl-markdown-content details {
+  border: 1px solid var(--curso-borde);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.9rem;
+  background: var(--sl-color-bg);
+}
+
+.sl-markdown-content details + details {
+  margin-top: 0.5rem;
+}
+
+.sl-markdown-content details > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--sl-color-white);
+}
+
+.sl-markdown-content details[open] > summary {
+  margin-bottom: 0.5rem;
+}
+
+.sl-markdown-content details.solucion > summary {
+  color: var(--sl-color-text-accent);
+}
+
+.sl-markdown-content .entrega {
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+  margin-top: 0.75rem;
+}
+
+/* Pregunta de repaso */
+.sl-markdown-content .pregunta > summary {
+  font-weight: 500;
+  color: var(--sl-color-text);
+}
+
+.sl-markdown-content .pregunta .num {
+  display: inline-block;
+  min-width: 1.6rem;
+  font-weight: 700;
+  color: var(--sl-color-text-accent);
+}
+
+.sl-markdown-content .pregunta .seccion {
+  font-size: var(--sl-text-xs);
+  color: var(--sl-color-gray-3);
+  margin-left: 0.4rem;
+}
+
+/* Botones propios */
+.boton-curso {
+  font: inherit;
+  font-size: var(--sl-text-sm);
+  font-weight: 600;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--curso-borde);
+  background: var(--sl-color-bg);
+  color: var(--sl-color-white);
+  cursor: pointer;
+}
+
+.boton-curso:hover {
+  border-color: var(--sl-color-accent);
+}
+
+.boton-curso[aria-pressed='true'] {
+  background: var(--curso-ok-low);
+  border-color: var(--curso-ok);
+  color: var(--sl-color-white);
+}
+
+/* Diagramas */
+.diagrama {
+  margin-block: 1.5rem;
+}
+
+.diagrama svg {
+  width: 100%;
+  height: auto;
+}
+
+.diagrama figcaption {
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+  text-align: center;
+  margin-top: 0.5rem;
+}
