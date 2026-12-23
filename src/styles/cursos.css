@@ -90,33 +90,29 @@
   margin-bottom: 0.5rem;
 }
 
-.sl-markdown-content details.solucion > summary {
-  color: var(--sl-color-text-accent);
+/* Solución visible de un ejercicio resuelto */
+.sl-markdown-content .solucion {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--curso-borde);
 }
 
-.sl-markdown-content .entrega {
-  font-size: var(--sl-text-sm);
-  color: var(--sl-color-gray-3);
-  margin-top: 0.75rem;
-}
-
-/* Pregunta de repaso */
-.sl-markdown-content .pregunta > summary {
-  font-weight: 500;
-  color: var(--sl-color-text);
-}
-
-.sl-markdown-content .pregunta .num {
-  display: inline-block;
-  min-width: 1.6rem;
-  font-weight: 700;
-  color: var(--sl-color-text-accent);
-}
-
-.sl-markdown-content .pregunta .seccion {
+.sl-markdown-content .solucion-titulo,
+.sl-markdown-content .pistas-titulo {
   font-size: var(--sl-text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--sl-color-text-accent);
+  margin-bottom: 0.5rem;
+}
+
+.sl-markdown-content .pistas {
+  margin-top: 1.25rem;
+}
+
+.sl-markdown-content .pistas-titulo {
   color: var(--sl-color-gray-3);
-  margin-left: 0.4rem;
 }
 
 /* Botones propios */
@@ -157,4 +153,283 @@
   color: var(--sl-color-gray-3);
   text-align: center;
   margin-top: 0.5rem;
+}
+
+/* ---------- Ejercicios interactivos ---------- */
+.opciones,
+.respuesta-corta {
+  margin-block: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--curso-borde);
+  border-radius: 0.6rem;
+  background: var(--sl-color-bg);
+}
+
+.opciones[data-estado='bien'],
+.respuesta-corta[data-estado='bien'] {
+  border-color: var(--curso-ok);
+}
+
+.op-pregunta,
+.rc-pregunta {
+  display: block;
+  margin: 0 0 0.6rem;
+  font-weight: 600;
+  color: var(--sl-color-white);
+}
+
+.op-num {
+  color: var(--sl-color-text-accent);
+  margin-right: 0.35rem;
+}
+
+.op-seccion {
+  font-size: var(--sl-text-xs);
+  font-weight: 400;
+  color: var(--sl-color-gray-3);
+  margin-left: 0.4rem;
+}
+
+.op-ayuda {
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+  margin: -0.3rem 0 0.6rem;
+}
+
+.opciones ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.op-item {
+  border: 1px solid var(--curso-borde);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.op-item label {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  cursor: pointer;
+  color: var(--sl-color-text);
+}
+
+.op-item input {
+  accent-color: var(--sl-color-accent);
+  transform: translateY(0.1rem);
+  flex: none;
+}
+
+.op-item[data-estado='bien'] {
+  border-color: var(--curso-ok);
+  background: var(--curso-ok-low);
+}
+
+.op-item[data-estado='mal'] {
+  border-color: var(--curso-mal);
+  background: var(--curso-mal-low);
+}
+
+.op-explicacion {
+  margin: 0.4rem 0 0 1.6rem;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-text);
+}
+
+.op-item[data-estado='bien'] .op-veredicto,
+.respuesta-corta[data-estado='bien'] .rc-veredicto {
+  color: var(--curso-ok);
+}
+
+.op-item[data-estado='mal'] .op-veredicto,
+.respuesta-corta[data-estado='mal'] .rc-veredicto {
+  color: var(--curso-mal);
+}
+
+.op-item[data-estado='neutra'] .op-veredicto {
+  color: var(--sl-color-gray-3);
+}
+
+.op-veredicto,
+.rc-veredicto {
+  margin-right: 0.3rem;
+}
+
+.op-acciones,
+.rc-fila {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+}
+
+.op-resultado {
+  font-size: var(--sl-text-sm);
+  font-weight: 600;
+  color: var(--sl-color-white);
+}
+
+.opciones[data-estado='bien'] .op-resultado {
+  color: var(--curso-ok);
+}
+
+.opciones code,
+.clasificar code,
+.respuesta-corta code {
+  font-size: 0.88em;
+  background: var(--sl-color-bg-inline-code);
+  padding: 0.05rem 0.3rem;
+  border-radius: 0.25rem;
+}
+
+.rc-fila {
+  margin-top: 0;
+}
+
+.rc-fila input {
+  flex: 1 1 14rem;
+  font: inherit;
+  font-family: var(--__sl-font-mono);
+  font-size: var(--sl-text-sm);
+  padding: 0.4rem 0.65rem;
+  border-radius: 0.4rem;
+  border: 1px solid var(--curso-borde);
+  background: var(--curso-fondo);
+  color: var(--sl-color-white);
+}
+
+.rc-fila input:focus {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 1px;
+}
+
+.rc-feedback {
+  margin: 0.6rem 0 0;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-text);
+}
+
+.respuesta-corta[data-estado='visto'] .rc-veredicto {
+  color: var(--sl-color-text-accent);
+}
+
+.rc-solucion {
+  font-family: var(--__sl-font-mono);
+  font-weight: 600;
+}
+
+/* Clasificar */
+.clasificar {
+  display: grid;
+  gap: 0.9rem;
+  margin-block: 1rem;
+}
+
+.clas-item {
+  border: 1px solid var(--curso-borde);
+  border-radius: 0.6rem;
+  padding: 0.8rem 1rem;
+  background: var(--sl-color-bg);
+}
+
+.clas-n {
+  font-size: var(--sl-text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--sl-color-gray-3);
+  margin: 0 0 0.4rem;
+}
+
+.clas-texto {
+  margin: 0 0 0.6rem;
+  color: var(--sl-color-white);
+}
+
+.clas-codigo {
+  margin: 0 0 0.6rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.4rem;
+  background: var(--curso-fondo);
+  border: 1px solid var(--curso-borde);
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: var(--sl-text-sm);
+}
+
+.clas-codigo code {
+  background: none;
+  padding: 0;
+}
+
+.clas-botones {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.clas-feedback {
+  margin: 0.6rem 0 0;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-text);
+}
+
+.clas-veredicto {
+  margin-right: 0.35rem;
+}
+
+.clas-item[data-estado='bien'] {
+  border-color: var(--curso-ok);
+}
+
+.clas-item[data-estado='mal'] {
+  border-color: var(--curso-mal);
+}
+
+.clas-item[data-estado='bien'] .clas-veredicto {
+  color: var(--curso-ok);
+}
+
+.clas-item[data-estado='mal'] .clas-veredicto {
+  color: var(--curso-mal);
+}
+
+.clas-item button.elegido-bien {
+  background: var(--curso-ok-low);
+  border-color: var(--curso-ok);
+}
+
+.clas-item button.elegido-mal {
+  background: var(--curso-mal-low);
+  border-color: var(--curso-mal);
+}
+
+.clas-total {
+  font-weight: 600;
+  margin: 0;
+  color: var(--sl-color-white);
+}
+
+/* Marcador del repaso */
+.marcador {
+  position: sticky;
+  top: calc(var(--sl-nav-height) + 0.5rem);
+  z-index: 2;
+  margin-block: 1rem;
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--curso-borde);
+  background: var(--curso-fondo);
+  font-size: var(--sl-text-sm);
+  font-weight: 600;
+  color: var(--sl-color-white);
+  width: fit-content;
+}
+
+.marcador[data-completo='1'] {
+  border-color: var(--curso-ok);
 }

@@ -6,6 +6,8 @@ description: Motor, framework, librería y juego. Inversión de control y diseñ
 import Ejercicio from '../../../../components/Ejercicio.astro';
 import Pista from '../../../../components/Pista.astro';
 import MarcarLeido from '../../../../components/MarcarLeido.astro';
+import Clasificar from '../../../../components/Clasificar.astro';
+import Opciones from '../../../../components/Opciones.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 Un motor es el software reutilizable que resuelve lo que tienen en común muchos juegos (dibujar, leer input, reproducir sonido, cargar recursos, organizar la escena) y deja fuera lo que es propio de un juego.
@@ -93,20 +95,59 @@ Para cada una, decide si es librería, framework o motor, y justifícalo con dos
 </div>
 </Ejercicio>
 
-<Ejercicio tipo="propuesto" titulo="Cuatro casos menos obvios">
+<Ejercicio tipo="propuesto" titulo="Cinco casos más">
 
-Clasifica y justifica con las mismas dos preguntas:
+Clasifica cada pieza con las mismas dos preguntas: ¿quién tiene el bucle principal? y ¿define un formato de datos y herramientas para editarlos?
 
-1. MonoGame
-2. Dear ImGui
-3. Bevy (motor en Rust que hoy no tiene editor visual)
-4. Phaser (juegos 2D para el navegador)
+<Clasificar
+  etiqueta="Pieza"
+  categorias={[
+    { id: 'lib', nombre: 'Librería' },
+    { id: 'fw', nombre: 'Framework' },
+    { id: 'motor', nombre: 'Motor' },
+  ]}
+  items={[
+    {
+      texto: '**MonoGame**: heredas de `Game`, sobrescribes `Update()` y `Draw()`, y llamas a `game.Run()`.',
+      correcta: 'fw',
+      explicacion: '`Run()` tiene el bucle y llama a tu `Update()` y `Draw()`: inversión de control. No define formato de escenas ni trae editor, así que no llega a motor.',
+    },
+    {
+      texto: '**Dear ImGui**: en tu bucle llamas a `ImGui::NewFrame()`, `ImGui::Button("OK")` y `ImGui::Render()`.',
+      correcta: 'lib',
+      explicacion: 'El bucle es tuyo y tú llamas a ImGui cuando quieres. Que sirva para hacer editores no la convierte en motor.',
+    },
+    {
+      texto: '**Godot**: creas escenas en su editor, les adjuntas scripts y el proyecto se ejecuta con el ejecutable de Godot.',
+      correcta: 'motor',
+      explicacion: 'Tiene el bucle, define el formato de escenas (`.tscn`) y recursos, y trae un editor. Puedes hacer otro juego cambiando solo escenas y scripts.',
+    },
+    {
+      texto: '**Box2D**: creas un `b2World` y en tu bucle llamas a su función de paso para avanzar la simulación.',
+      correcta: 'lib',
+      explicacion: 'Tú decides cuándo avanza la física: el bucle es tuyo. Es un subsistema que un motor puede usar por dentro.',
+    },
+    {
+      texto: '**Phaser** (web): defines una escena con funciones `preload`, `create` y `update`, y la pasas a `new Phaser.Game(config)`.',
+      correcta: 'fw',
+      explicacion: 'Phaser tiene el bucle y llama a tus funciones en momentos fijos. No trae un editor propio ni un formato de proyecto que reemplace al código.',
+    },
+  ]}
+/>
 
-Para Bevy, decide además si le falta algo para ser motor según la definición de este capítulo, y qué.
+<Opciones
+  pregunta="¿Qué criterio separa una librería de un framework?"
+  opciones={[
+    { texto: 'El tamaño: un framework tiene más código.', explicacion: 'Hay librerías enormes (Boost) y frameworks pequeños. El tamaño no decide nada.' },
+    { texto: 'Quién controla el flujo: con un framework, él llama a tu código (inversión de control).', correcta: true, explicacion: 'Esa es la definición: con una librería tu código llama; con un framework, te llaman a ti.' },
+    { texto: 'Si es de código abierto o no.', explicacion: 'La licencia no tiene relación con quién controla el programa.' },
+    { texto: 'Si está hecho para juegos.', explicacion: 'GLM está hecha para gráficos y es librería; Spring es framework y no tiene nada que ver con juegos.' },
+  ]}
+/>
 
 <div slot="pistas">
 <Pista nivel={1}>
-Busca un "hola mundo" de cada uno en su documentación oficial y fíjate quién escribe el `while` o el equivalente a `Run()`.
+Para cada pieza, busca quién escribe el `while` o el equivalente a `Run()`.
 </Pista>
 <Pista nivel={2}>
 La inversión de control decide entre librería y framework. Lo que separa un framework de un motor son los datos y las herramientas: ¿puedes hacer otro juego cambiando solo datos?

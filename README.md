@@ -40,14 +40,18 @@ astro.config.mjs              ← menú lateral (sidebar) y configuración
 
 | Componente | Uso |
 | --- | --- |
-| `Ejercicio` | `tipo="resuelto"` con `<div slot="solucion">` plegable, o `tipo="propuesto"` con `<div slot="pistas">` |
+| `Ejercicio` | `tipo="resuelto"` con `<div slot="solucion">` (visible), o `tipo="propuesto"` con preguntas interactivas y `<div slot="pistas">` |
+| `Opciones` | Opción múltiple corregida en la página; cada opción con su explicación. `multiple` para varias correctas |
+| `Clasificar` | Asignar cada elemento a una categoría, con corrección inmediata. `codigo` para mostrar los textos como código |
+| `RespuestaCorta` | Respuesta escrita, comparada sin mayúsculas, tildes ni espacios, con pista y "ver la respuesta" |
+| `Marcador` | Resumen de aciertos de las `Opciones` de la página (repaso) |
 | `Pista` | `nivel={1\|2\|3}` para pistas por niveles, o `sintoma="..."` para un error concreto |
-| `Pregunta` | Pregunta de repaso con la respuesta plegable; la pregunta va en `<span slot="pregunta">` |
-| `ClasificaError` | Ejercicio interactivo: de qué paso del build viene cada error |
 | `Checklist` | Lista que recuerda lo marcado en el navegador |
 | `MarcarLeido` | Botón al final de cada capítulo; alimenta el progreso |
 | `ProgresoSemana` | Índice de capítulos con lo leído, en la introducción de cada semana |
 | `DiagramaCapas` | Diagrama de capas del motor (Semana 1) |
+
+Los textos que se pasan como props admiten `código` y **negrita**.
 
 Además están los de Starlight: `Aside`, `Tabs`, `Steps`, `FileTree`, `Card`, `LinkCard`, `Badge`.
 

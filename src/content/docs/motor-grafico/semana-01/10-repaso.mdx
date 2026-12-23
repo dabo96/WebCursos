@@ -1,100 +1,151 @@
 ---
 title: '1.10 Repaso'
-description: Doce preguntas para comprobar que entendiste la Semana 1 antes de pedir la evaluación.
+description: Doce preguntas, corregidas en la página, para comprobar que entendiste la Semana 1 antes de pedir la evaluación.
 ---
 
-import Pregunta from '../../../../components/Pregunta.astro';
+import Opciones from '../../../../components/Opciones.astro';
+import Marcador from '../../../../components/Marcador.astro';
 import MarcarLeido from '../../../../components/MarcarLeido.astro';
 import { Aside } from '@astrojs/starlight/components';
 
-Respóndelas primero en tu cabeza o en una hoja, y solo después abre la respuesta. No son la evaluación: la evaluación usa preguntas distintas.
+Doce preguntas sobre toda la semana. Al comprobar, cada opción que marcaste muestra por qué está bien o mal; si fallas, puedes volver a intentarlo o ver la respuesta. No son la evaluación: la evaluación usa preguntas distintas y abiertas.
 
-<Pregunta n={1} seccion="1.1">
-<span slot="pregunta">raylib te da una función para dibujar un sprite y tú escribes el bucle principal. ¿Es librería, framework o motor? ¿Qué le faltaría para ser un motor?</span>
+<Marcador total={12} />
 
-Es una **librería**: el bucle es tuyo, así que no hay inversión de control. Para ser motor le faltaría un formato de datos propio (escenas, materiales) que el motor interprete, un pipeline de contenido y herramientas para editar esos datos sin programar.
+<Opciones
+  n={1}
+  seccion="1.1"
+  pregunta="raylib te da funciones para abrir una ventana y dibujar sprites, y tú escribes el bucle principal. ¿Qué es?"
+  opciones={[
+    { texto: 'Una librería.', correcta: true, explicacion: 'El bucle es tuyo: no hay inversión de control. Para ser motor le faltaría un formato de datos propio y herramientas para editarlo.' },
+    { texto: 'Un framework.', explicacion: 'Un framework tendría el bucle y llamaría a tu código. Aquí el bucle lo escribes tú.' },
+    { texto: 'Un motor.', explicacion: 'No define formato de escenas ni trae editor: no puedes hacer otro juego cambiando solo datos.' },
+  ]}
+/>
 
-</Pregunta>
+<Opciones
+  n={2}
+  seccion="1.2"
+  pregunta="Un compañero quiere que el renderer llame a una función del editor para mostrar estadísticas. ¿Qué propones?"
+  opciones={[
+    { texto: 'Dejarlo así: el editor ya existe y es lo más directo.', explicacion: 'El renderer quedaría dependiendo de una capa de arriba, y el juego publicado arrastraría el editor.' },
+    { texto: 'Que el renderer exponga sus estadísticas (para consultarlas o con un callback) y que el editor las lea.', correcta: true, explicacion: 'La información sube, pero la dependencia sigue bajando: el editor usa al renderer, nunca al revés.' },
+    { texto: 'Mover el panel de estadísticas del editor dentro del renderer.', explicacion: 'Metes interfaz del editor en el runtime: el juego publicado llevaría ese panel.' },
+  ]}
+/>
 
-<Pregunta n={2} seccion="1.2">
-<span slot="pregunta">Un compañero quiere que el renderer llame a una función del editor para mostrar estadísticas. ¿Qué regla rompe y cómo lo resolverías?</span>
+<Opciones
+  n={3}
+  seccion="1.3"
+  pregunta="Un script de Unity usa `UnityEditor` y no está en una carpeta `Editor/` ni dentro de `#if UNITY_EDITOR`. ¿Por qué falla el build del juego?"
+  opciones={[
+    { texto: 'Porque el ensamblado `UnityEditor` no existe en el build del juego.', correcta: true, explicacion: 'Al compilar el juego, ese código no tiene a qué referirse. La carpeta `Editor/` o el `#if` lo sacan del build.' },
+    { texto: 'Porque el código del editor es demasiado lento para el juego.', explicacion: 'La velocidad no impide compilar. El problema es que la API del editor no está disponible.' },
+    { texto: 'Porque Unity no permite `using` en los scripts.', explicacion: 'Los `using` son normales en C#. Lo que falta es el ensamblado al que apunta este.' },
+  ]}
+/>
 
-Rompe la regla de que **las dependencias solo bajan**: el renderer está debajo del editor, y el juego publicado arrastraría el editor. Lo resuelves invirtiendo la dirección: el renderer expone sus estadísticas (una estructura que se puede consultar, o un callback al que alguien se suscribe) y el editor las lee o se suscribe.
+<Opciones
+  n={4}
+  seccion="1.4"
+  pregunta="Tienes `int contador = 0;` en un header incluido por `a.cpp` y `b.cpp`. ¿Qué pasa?"
+  opciones={[
+    { texto: 'Error de compilación: redefinición de `contador`.', explicacion: 'Cada `.cpp` se compila por separado y ve una sola definición. El compilador nunca ve los dos a la vez.' },
+    { texto: 'LNK2005 al enlazar: `contador` ya está definido en `a.obj`.', correcta: true, explicacion: 'Cada unidad de traducción trae su definición y el choque aparece al juntar los `.obj`. Se arregla con `extern` en el header o con `inline int contador = 0;`.' },
+    { texto: 'Nada: `#pragma once` lo evita.', explicacion: '`#pragma once` evita pegar el header dos veces en la misma unidad de traducción, no en unidades distintas.' },
+  ]}
+/>
 
-</Pregunta>
+<Opciones
+  n={5}
+  seccion="1.4"
+  pregunta="Declaras `void Iniciar();` en un header, lo llamas desde `main.cpp` y nunca lo defines. ¿Qué pasa?"
+  opciones={[
+    { texto: '`main.cpp` no compila.', explicacion: 'Para compilar una llamada basta la declaración.' },
+    { texto: '`main.cpp` compila, pero el programa no enlaza: LNK2019.', correcta: true, explicacion: '`main.obj` deja una referencia pendiente a `Iniciar` y ningún `.obj` la define.' },
+    { texto: 'Compila y enlaza, pero falla al ejecutar.', explicacion: 'El enlazador detecta la referencia sin resolver antes de producir el `.exe`.' },
+  ]}
+/>
 
-<Pregunta n={3} seccion="1.3">
-<span slot="pregunta">¿Por qué un script de Unity que usa `UnityEditor` impide compilar el juego si no está en una carpeta `Editor/` o dentro de `#if UNITY_EDITOR`?</span>
+<Opciones
+  n={6}
+  seccion="1.5"
+  pregunta="Al compilar una `.dll` con MSVC obtienes también un `.lib`. ¿Qué contiene?"
+  opciones={[
+    { texto: 'Una copia estática del mismo código.', explicacion: 'Eso sería una biblioteca estática. Este `.lib` es pequeño y no tiene el código.' },
+    { texto: 'La lista de símbolos que exporta la DLL, para poder enlazar un `.exe` contra ella.', correcta: true, explicacion: 'Es la biblioteca de importación: con ella el `.exe` queda listo para que Windows cargue la DLL al arrancar.' },
+    { texto: 'La información de depuración.', explicacion: 'La información de depuración va en el `.pdb`.' },
+  ]}
+/>
 
-Porque el ensamblado `UnityEditor` **no existe en el build del juego**. Al compilar el juego, ese `using` y las llamadas a la API del editor no tienen a qué referirse. La carpeta `Editor/` o el `#if UNITY_EDITOR` sacan ese código del build final.
+<Opciones
+  n={7}
+  seccion="1.5"
+  pregunta="¿Por qué el hot reload necesita una biblioteca dinámica?"
+  opciones={[
+    { texto: 'Porque una estática se copia dentro del `.exe` al enlazar, y una DLL se puede descargar y volver a cargar mientras el programa corre.', correcta: true, explicacion: 'Con `FreeLibrary` y `LoadLibrary` se cambia el código sin reiniciar. Con una estática habría que volver a enlazar y reiniciar.' },
+    { texto: 'Porque las DLL se ejecutan más rápido.', explicacion: 'La velocidad no tiene que ver: si acaso, una estática permite optimizar más.' },
+    { texto: 'Porque las bibliotecas estáticas no admiten C++.', explicacion: 'Las estáticas admiten C++ sin problema: `Engine` es una.' },
+  ]}
+/>
 
-</Pregunta>
+<Opciones
+  n={8}
+  seccion="1.6"
+  pregunta="¿En qué fase falla un `find_package` que no encuentra la biblioteca?"
+  opciones={[
+    { texto: 'Al configurar.', correcta: true, explicacion: 'La configuración ejecuta los `CMakeLists.txt` y busca las dependencias. Si no las encuentra, ni siquiera se genera el sistema de build.' },
+    { texto: 'Al compilar.', explicacion: 'Para compilar hace falta un sistema de build ya generado, y con un `find_package` fallido no se genera.' },
+    { texto: 'Al enlazar.', explicacion: 'El enlazado es parte de compilar, que nunca llega a empezar.' },
+  ]}
+/>
 
-<Pregunta n={4} seccion="1.4">
-<span slot="pregunta">Tienes `int contador = 0;` en un header incluido por `a.cpp` y `b.cpp`. ¿Qué error sale, en qué paso y por qué? ¿Cómo lo arreglas?</span>
+<Opciones
+  n={9}
+  seccion="1.6"
+  pregunta="La biblioteca `A` incluye `<json.hpp>` en un header público y enlaza la biblioteca JSON como `PRIVATE`. ¿Qué le pasa al ejecutable que usa `A`?"
+  opciones={[
+    { texto: 'C1083 al compilar un `.cpp` del ejecutable que incluya el header de `A`.', correcta: true, explicacion: '`PRIVATE` no propagó la ruta de includes de JSON. Como el header público la necesita, el enlace debía ser `PUBLIC`.' },
+    { texto: 'LNK2019 al enlazar.', explicacion: 'El problema aparece antes: el preprocesador ni siquiera encuentra el header.' },
+    { texto: 'Nada: CMake lo arregla solo.', explicacion: 'CMake hace exactamente lo que le dices, y `PRIVATE` significa "no lo propagues".' },
+  ]}
+/>
 
-**LNK2005** (ya definido), en el **enlazado**. Cada `.cpp` es una unidad de traducción distinta y cada una recibe su propia definición de `contador`; el choque aparece al juntar los `.obj`. Se arregla con `extern int contador;` en el header y la definición en un solo `.cpp`, o con `inline int contador = 0;` (C++17).
+<Opciones
+  n={10}
+  seccion="1.7"
+  pregunta="¿Por qué el toolchain de vcpkg va en `CMakePresets.json` y no escrito en el `CMakeLists.txt`?"
+  opciones={[
+    { texto: 'Porque CMake no permite poner el toolchain en el `CMakeLists.txt`.', explicacion: 'Se puede, antes de `project()`. Pero ataría el repo a una ruta de tu PC.' },
+    { texto: 'Porque depende de la máquina (dónde está vcpkg), no del proyecto, y el preset lo toma de `VCPKG_ROOT`.', correcta: true, explicacion: 'Así el mismo repo funciona en cualquier PC con vcpkg instalado, sin tocar el `CMakeLists.txt`.' },
+    { texto: 'Porque con preset compila más rápido.', explicacion: 'El preset solo guarda opciones de configuración. La velocidad de compilación es la misma.' },
+  ]}
+/>
 
-</Pregunta>
+<Opciones
+  n={11}
+  seccion="1.5 y 1.7"
+  pregunta="Tu programa compila, pero al hacer doble clic en el `.exe` Windows dice que falta `SDL3.dll`. ¿Por qué?"
+  opciones={[
+    { texto: 'El triplet `x64-windows` compila SDL3 como DLL, y Windows no la encuentra junto al `.exe` ni en el `PATH`.', correcta: true, explicacion: 'Suele pasar al mover el `.exe` fuera de su carpeta de build, donde vcpkg había copiado la DLL.' },
+    { texto: 'SDL3 no se enlazó.', explicacion: 'Si no se hubiera enlazado, habría salido un LNK2019 al compilar, y no habría `.exe`.' },
+    { texto: 'Hay que instalar SDL3 en Windows.', explicacion: 'Las bibliotecas no se instalan en el sistema: la DLL tiene que estar junto al programa.' },
+  ]}
+/>
 
-<Pregunta n={5} seccion="1.4">
-<span slot="pregunta">Declaras `void Iniciar();` en un header, lo llamas desde `main.cpp` y nunca lo defines. ¿Compila `main.cpp`? ¿Enlaza el programa?</span>
-
-`main.cpp` **compila**: para compilar una llamada basta la declaración. El programa **no enlaza**: `main.obj` deja una referencia pendiente a `Iniciar` que nadie define, y sale LNK2019.
-
-</Pregunta>
-
-<Pregunta n={6} seccion="1.5">
-<span slot="pregunta">Al compilar una `.dll` en Windows obtienes también un `.lib`. ¿Qué contiene y para qué sirve?</span>
-
-Es la **biblioteca de importación**. No contiene el código, solo la lista de símbolos que la DLL exporta y en qué DLL están. Con ese `.lib` enlazas el `.exe`, que así queda preparado para que Windows cargue la DLL al arrancar.
-
-</Pregunta>
-
-<Pregunta n={7} seccion="1.5">
-<span slot="pregunta">¿Por qué el hot reload necesita una biblioteca dinámica y no funciona con una estática?</span>
-
-Porque una estática se **copia dentro del ejecutable al enlazar**: para cambiar su código hay que volver a enlazar y reiniciar el programa. Una DLL es un archivo aparte que el programa puede descargar (`FreeLibrary`) y volver a cargar (`LoadLibrary`) mientras corre.
-
-</Pregunta>
-
-<Pregunta n={8} seccion="1.6">
-<span slot="pregunta">¿Qué hace CMake al configurar y qué al compilar? ¿En cuál falla un `find_package`?</span>
-
-Al **configurar**, CMake ejecuta los `CMakeLists.txt`, detecta el compilador, busca dependencias y genera el sistema de build. Al **compilar**, ese sistema generado (Ninja, MSBuild) llama al compilador y al enlazador. `find_package` falla al **configurar**.
-
-</Pregunta>
-
-<Pregunta n={9} seccion="1.6">
-<span slot="pregunta">La biblioteca `A` incluye `<json.hpp>` en uno de sus headers públicos y enlaza la biblioteca JSON como `PRIVATE`. ¿Qué le pasa al ejecutable que enlaza con `A`?</span>
-
-Al compilar un `.cpp` del ejecutable que incluye el header de `A`, el preprocesador no encuentra `json.hpp`: **C1083**. `PRIVATE` no propagó la ruta de includes de JSON. Como el header público la necesita, el enlace debía ser `PUBLIC`, o el header no debería incluir `json.hpp`.
-
-</Pregunta>
-
-<Pregunta n={10} seccion="1.7">
-<span slot="pregunta">¿Qué es el toolchain file de vcpkg y por qué conviene ponerlo en un preset y no en el `CMakeLists.txt`?</span>
-
-Es un script que CMake ejecuta **antes de procesar el proyecto** y que le enseña dónde están los paquetes de vcpkg (y los instala según el manifiesto). Va en el preset porque depende de la máquina (dónde está vcpkg) y no del proyecto. Además tiene que aplicarse antes del primer `project()`, y el preset lo garantiza.
-
-</Pregunta>
-
-<Pregunta n={11} seccion="1.5 y 1.7">
-<span slot="pregunta">Tu programa compila, pero al hacer doble clic en el `.exe` Windows dice que falta `SDL3.dll`. Explica la causa.</span>
-
-El triplet predeterminado `x64-windows` compila SDL3 como **DLL**. El `.exe` se enlazó con su biblioteca de importación, así que Windows intenta cargar `SDL3.dll` al arrancar y no la encuentra junto al `.exe` ni en el `PATH`. Suele pasar al mover el `.exe` fuera de su carpeta de build, donde vcpkg había copiado la DLL.
-
-</Pregunta>
-
-<Pregunta n={12} seccion="1.7">
-<span slot="pregunta">Encontraste un tutorial que usa `SDL_QUIT` y compara el resultado de `SDL_Init` con `0`. ¿Qué te dice eso del tutorial?</span>
-
-Que es de **SDL2**. En SDL3 el evento es `SDL_EVENT_QUIT` y `SDL_Init` devuelve `bool` (`true` si sale bien). Copiar la comparación con `0` invertiría la lógica sin que el compilador avise.
-
-</Pregunta>
+<Opciones
+  n={12}
+  seccion="1.7"
+  pregunta="Un tutorial usa `SDL_QUIT` y comprueba `if (SDL_Init(SDL_INIT_VIDEO) != 0)`. ¿Qué te dice eso?"
+  opciones={[
+    { texto: 'Que es de SDL2: en SDL3 el evento es `SDL_EVENT_QUIT` y `SDL_Init` devuelve `bool`.', correcta: true, explicacion: 'Si copias la comparación con 0 a SDL3, la lógica queda invertida: trataría el éxito como error, sin ninguna advertencia del compilador.' },
+    { texto: 'Que es de SDL3.', explicacion: 'En SDL3 los eventos empiezan con `SDL_EVENT_` y `SDL_Init` devuelve `true` si sale bien.' },
+    { texto: 'Que funciona igual en las dos versiones.', explicacion: 'Ni el nombre del evento ni el valor de retorno de `SDL_Init` son iguales.' },
+  ]}
+/>
 
 <Aside type="tip" title="Siguiente paso">
-Si respondiste bien casi todas, termina el laboratorio y pide la evaluación. Si fallaste alguna, vuelve a su capítulo o pregúntame.
+Si acertaste casi todas al primer intento, termina el laboratorio y pide la evaluación. Si fallaste alguna, vuelve a su capítulo antes.
 </Aside>
 
 <MarcarLeido id="mg-s1-10" />

@@ -1,0 +1,88 @@
+---
+/**
+ * Pregunta de respuesta corta corregida en la página. Compara sin distinguir mayúsculas,
+ * tildes ni espacios. Tras un intento fallido aparece "Ver la respuesta".
+ */
+import { enLinea } from './texto';
+
+interface Props {
+  pregunta: string;
+  aceptadas: string[];
+  explicacion: string;
+  pista?: string;
+  placeholder?: string;
+}
+const { pregunta, aceptadas, explicacion, pista, placeholder = 'Tu respuesta' } = Astro.props;
+const id = 'rc-' + Math.random().toString(36).slice(2, 10);
+---
+
+<div class="respuesta-corta not-content" data-aceptadas={JSON.stringify(aceptadas)}>
+  <label for={id} class="rc-pregunta" set:html={enLinea(pregunta)} />
+  <div class="rc-fila">
+    <input id={id} type="text" autocomplete="off" spellcheck="false" placeholder={placeholder} />
+    <button type="button" class="boton-curso rc-comprobar">Comprobar</button>
+    <button type="button" class="boton-curso rc-mostrar" hidden>Ver la respuesta</button>
+  </div>
+  <p class="rc-feedback" aria-live="polite" hidden>
+    <strong class="rc-veredicto" />
+    <span class="rc-mal" hidden set:html={pista ? enLinea(pista) : 'Revisa la teoría del capítulo y vuelve a intentarlo.'} />
+    <span class="rc-bien" hidden>
+      <span class="rc-solucion" />
+      <span set:html={enLinea(explicacion)} />
+    </span>
+  </p>
+</div>
+
+<script>
+  const normalizar = (s: string) =>
+    s
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/\s+/g, '');
+  for (const raiz of document.querySelectorAll<HTMLElement>('.respuesta-corta')) {
+    if (raiz.dataset.listo) continue;
+    raiz.dataset.listo = '1';
+    const aceptadas: string[] = JSON.parse(raiz.dataset.aceptadas || '[]');
+    const input = raiz.querySelector<HTMLInputElement>('input')!;
+    const comprobar = raiz.querySelector<HTMLButtonElement>('.rc-comprobar')!;
+    const mostrar = raiz.querySelector<HTMLButtonElement>('.rc-mostrar')!;
+    const fb = raiz.querySelector<HTMLElement>('.rc-feedback')!;
+    const ver = raiz.querySelector<HTMLElement>('.rc-veredicto')!;
+    const mal = raiz.querySelector<HTMLElement>('.rc-mal')!;
+    const bien = raiz.querySelector<HTMLElement>('.rc-bien')!;
+    const sol = raiz.querySelector<HTMLElement>('.rc-solucion')!;
+
+    const resolver = (acierto: boolean) => {
+      raiz.dataset.estado = acierto ? 'bien' : 'visto';
+      ver.textContent = acierto ? '¡Correcto! ' : 'Respuesta: ';
+      sol.textContent = acierto ? '' : aceptadas[0] + '. ';
+      mal.hidden = true;
+      bien.hidden = false;
+      fb.hidden = false;
+      input.disabled = true;
+      comprobar.hidden = true;
+      mostrar.hidden = true;
+    };
+
+    const revisar = () => {
+      const v = normalizar(input.value);
+      if (!v) return;
+      if (aceptadas.some((a) => normalizar(a) === v)) {
+        resolver(true);
+      } else {
+        raiz.dataset.estado = 'mal';
+        ver.textContent = 'Todavía no. ';
+        mal.hidden = false;
+        bien.hidden = true;
+        fb.hidden = false;
+        mostrar.hidden = false;
+      }
+    };
+    comprobar.addEventListener('click', revisar);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') revisar();
+    });
+    mostrar.addEventListener('click', () => resolver(false));
+  }
+</script>

@@ -1,10 +1,14 @@
 ---
 /**
- * Ejercicio resuelto (con solución plegable) o propuesto (con pistas y entrega por chat).
+ * Ejercicio resuelto (con la solución visible) o propuesto (con preguntas que se corrigen en la página).
  * Uso en MDX:
  * <Ejercicio tipo="resuelto" titulo="...">
  *   enunciado…
  *   <div slot="solucion">…</div>
+ * </Ejercicio>
+ * <Ejercicio tipo="propuesto" titulo="...">
+ *   enunciado… <Opciones …/> <Clasificar …/> <RespuestaCorta …/>
+ *   <div slot="pistas"><Pista …/></div>
  * </Ejercicio>
  */
 interface Props {
@@ -12,8 +16,6 @@ interface Props {
   tipo: 'resuelto' | 'propuesto';
 }
 const { titulo, tipo } = Astro.props;
-const tieneSolucion = Astro.slots.has('solucion');
-const tienePistas = Astro.slots.has('pistas');
 ---
 
 <section class={`bloque ejercicio ejercicio--${tipo}`}>
@@ -22,18 +24,20 @@ const tienePistas = Astro.slots.has('pistas');
     <strong>{titulo}</strong>
   </header>
   <div class="enunciado"><slot /></div>
-  {tienePistas && <div class="pistas"><slot name="pistas" /></div>}
   {
-    tieneSolucion && (
-      <details class="solucion">
-        <summary>{tipo === 'resuelto' ? 'Ver la solución explicada' : 'Ver la solución'}</summary>
+    Astro.slots.has('solucion') && (
+      <div class="solucion">
+        <p class="solucion-titulo">Solución</p>
         <slot name="solucion" />
-      </details>
+      </div>
     )
   }
   {
-    tipo === 'propuesto' && !tieneSolucion && (
-      <p class="entrega">Escribe tu respuesta y envíamela en el chat: te la reviso. Si te atascas, abre las pistas en orden.</p>
+    Astro.slots.has('pistas') && (
+      <div class="pistas">
+        <p class="pistas-titulo">¿Atascado? Abre las pistas en orden.</p>
+        <slot name="pistas" />
+      </div>
     )
   }
 </section>

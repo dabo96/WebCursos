@@ -6,6 +6,8 @@ description: .lib y .dll, bibliotecas de importación, exportar símbolos, carga
 import Ejercicio from '../../../../components/Ejercicio.astro';
 import Pista from '../../../../components/Pista.astro';
 import MarcarLeido from '../../../../components/MarcarLeido.astro';
+import Opciones from '../../../../components/Opciones.astro';
+import Checklist from '../../../../components/Checklist.astro';
 import { Aside, FileTree } from '@astrojs/starlight/components';
 
 Una biblioteca estática se copia dentro del ejecutable al enlazar; una dinámica queda en un archivo aparte que se carga al ejecutar. Tu `Engine` va a ser estática este curso, pero conviene entender las dos, porque los motores grandes usan ambas.
@@ -126,21 +128,63 @@ Puntos que conviene notar:
 
 <Ejercicio tipo="propuesto" titulo="Hot reload en miniatura">
 
-Modifica el ejercicio anterior para que `host` sea un bucle: cada segundo imprime `Nombre()`, y si escribes `r` y Enter, descarga el plugin y lo vuelve a cargar. La prueba: con `host` corriendo, cambia `"plugin v1"` por `"plugin v2"`, recompila solo `plugin` y pulsa `r`.
+Imagina que conviertes `host` del ejercicio anterior en un bucle: cada segundo imprime `Nombre()`, y si escribes `r` y Enter, descarga el plugin y lo vuelve a cargar. Con `host` corriendo, cambias `"plugin v1"` por `"plugin v2"` y recompilas solo `plugin`.
 
-Vas a chocar con un problema: con la DLL cargada, el enlazador no puede sobrescribir `plugin.dll`. Resuélvelo.
+<Opciones
+  n={1}
+  pregunta="El enlazador falla con `LNK1104: cannot open file 'plugin.dll'`. ¿Por qué?"
+  opciones={[
+    { texto: 'Windows bloquea el archivo de una DLL mientras un proceso la tiene cargada.', correcta: true, explicacion: 'El enlazador no puede sobrescribir un archivo en uso. Es el primer obstáculo de todo hot reload en Windows.' },
+    { texto: 'Falta `add_dependencies` en el CMake.', explicacion: '`add_dependencies` solo ordena la compilación. Aquí el problema es que el archivo de salida está en uso.' },
+    { texto: 'El plugin tiene un error de sintaxis.', explicacion: 'Un error de sintaxis daría un error `C` de compilación, no un `LNK` al escribir el archivo.' },
+  ]}
+/>
+
+<Opciones
+  n={2}
+  multiple
+  pregunta="¿Qué soluciones funcionan?"
+  opciones={[
+    { texto: '`host` copia `plugin.dll` a `plugin_cargado.dll` y carga la copia. El original queda libre para recompilarlo.', correcta: true, explicacion: 'Es la técnica habitual: el programa sigue corriendo con la copia mientras compilas el original.' },
+    { texto: 'Pulsar `r` primero (`FreeLibrary`), recompilar y después volver a cargar.', correcta: true, explicacion: 'Funciona, pero mientras recompilas el programa no tiene plugin. Para un juego, eso significa pausar todo lo que depende de él.' },
+    { texto: 'Enlazar `host` con `plugin` usando `target_link_libraries`.', explicacion: 'Entonces la DLL se carga al arrancar y no se puede descargar: dejas de tener un plugin.' },
+    { texto: 'Compilar el plugin como biblioteca estática.', explicacion: 'Una estática se copia dentro del `.exe`: para cambiarla hay que volver a enlazar `host` y reiniciarlo.' },
+  ]}
+/>
+
+<Opciones
+  n={3}
+  pregunta="Después de recargar, `host` sigue usando el puntero `nombre` que obtuvo con `GetProcAddress` antes de la recarga. ¿Qué pasa?"
+  opciones={[
+    { texto: 'Sigue funcionando: el puntero se actualiza solo.', explicacion: 'Nadie actualiza tu variable: es solo una dirección de memoria.' },
+    { texto: 'Apunta a código de la DLL vieja, que ya se descargó: llamarlo es comportamiento indefinido. Hay que volver a llamar a `GetProcAddress`.', correcta: true, explicacion: 'Después de cada `LoadLibrary` hay que pedir de nuevo todas las funciones. Los motores con hot reload guardan esos punteros en una tabla que rellenan tras cada recarga.' },
+    { texto: '`GetProcAddress` devuelve siempre la misma dirección, así que no importa.', explicacion: 'La DLL nueva puede cargarse en otra dirección, y la vieja ya no está en memoria.' },
+  ]}
+/>
+
+**Reto de código (opcional).** Si quieres hacerlo de verdad, este es el criterio de "funciona":
+
+<Checklist
+  id="mg-s1-reto-hot-reload"
+  items={[
+    '`host` imprime `plugin v1` cada segundo',
+    'Con `host` corriendo, `cmake --build build --target plugin` termina sin error',
+    'Al escribir `r`, `host` pasa a imprimir `plugin v2` sin reiniciarse',
+    'Repetir la recarga varias veces no rompe nada',
+  ]}
+/>
 
 <div slot="pistas">
 <Pista nivel={1}>
-Fíjate en el mensaje del enlazador al recompilar con `host` abierto: dice qué archivo no puede abrir y por qué.
+Fíjate en el mensaje del enlazador al recompilar con `host` abierto: dice qué archivo no puede abrir.
 </Pista>
 <Pista nivel={2}>
-Windows bloquea el archivo de una DLL cargada. Si `host` no carga `plugin.dll` sino una **copia** con otro nombre, el original queda libre para que el enlazador lo reemplace.
+Windows bloquea el archivo de una DLL cargada. Busca `CopyFileW` en la documentación de Windows para cargar una copia.
 </Pista>
 </div>
 </Ejercicio>
 
-<Aside type="caution" title="Opcional, pero vale la pena">
+<Aside type="note" title="Opcional">
 El hot reload no es parte del laboratorio de esta semana. Este ejercicio es para entender qué hace por dentro la plantilla de Chaski++ y Live Coding de Unreal.
 </Aside>
 

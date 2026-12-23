@@ -6,6 +6,7 @@ description: Plataforma, Core, RHI, Renderer, Escena y Editor. Por qué las depe
 import Ejercicio from '../../../../components/Ejercicio.astro';
 import Pista from '../../../../components/Pista.astro';
 import MarcarLeido from '../../../../components/MarcarLeido.astro';
+import Opciones from '../../../../components/Opciones.astro';
 import DiagramaCapas from '../../../../components/DiagramaCapas.astro';
 
 Un motor se organiza en capas. Cada capa ofrece servicios a las de arriba y usa solo las de abajo: el renderer puede llamar al RHI y a Core, pero el RHI nunca llama al renderer.
@@ -96,20 +97,48 @@ En un motor con las capas del diagrama, un compañero escribe estos `#include`. 
 
 <Ejercicio tipo="propuesto" titulo="El renderer y el tamaño de la ventana">
 
-Cuando el usuario cambia el tamaño de la ventana, el renderer tiene que ajustar su área de dibujo. Diseña cómo se entera, sin que la plataforma dependa del renderer.
+Cuando el usuario cambia el tamaño de la ventana, el renderer tiene que ajustar su área de dibujo. ¿Cómo se entera, sin que la plataforma dependa del renderer?
 
-Responde en palabras o en pseudocódigo:
+<Opciones
+  n={1}
+  multiple
+  pregunta="¿Qué diseños respetan la regla de las capas?"
+  opciones={[
+    { texto: 'La plataforma llama a `Renderer::redimensionar()` cuando cambia el tamaño.', explicacion: 'La plataforma tendría que incluir el header del renderer: una dependencia hacia arriba.' },
+    { texto: 'La plataforma ofrece una suscripción: el renderer registra una función que la plataforma llama al cambiar el tamaño.', correcta: true, explicacion: 'Es el patrón de `Dispositivos` de este capítulo: la información sube, la dependencia sigue bajando.' },
+    { texto: 'El renderer pregunta el tamaño de la ventana al empezar cada frame y, si cambió, se ajusta.', correcta: true, explicacion: 'También es válido: el renderer usa a la plataforma, que está debajo. Cuesta una consulta por frame, que es barata.' },
+    { texto: 'Cada uno incluye el header del otro y se llaman directamente.', explicacion: 'Eso es un ciclo: ninguno de los dos se puede compilar ni probar sin el otro.' },
+  ]}
+/>
 
-1. ¿Qué ofrece la capa de plataforma?
-2. ¿Quién se suscribe, y dónde (en qué momento del arranque)?
-3. ¿Qué pasa si el renderer se destruye antes que la ventana y la plataforma sigue guardando su callback?
+<Opciones
+  n={2}
+  pregunta="Con la suscripción, el renderer registra una lambda que captura `this`. Si el renderer se destruye y la plataforma sigue guardando la lambda, ¿qué pasa en el siguiente cambio de tamaño?"
+  opciones={[
+    { texto: 'Nada: `std::function` guarda una copia del renderer.', explicacion: 'La lambda copió el puntero `this`, no el objeto. El puntero sigue apuntando a memoria liberada.' },
+    { texto: 'La plataforma llama a un objeto destruido: comportamiento indefinido.', correcta: true, explicacion: 'Es un puntero colgante. Puede no pasar nada, corromper memoria o cerrarse el programa, según el día.' },
+    { texto: 'El compilador da un error.', explicacion: 'El compilador no sigue el tiempo de vida de los objetos en tiempo de ejecución.' },
+  ]}
+/>
+
+<Opciones
+  n={3}
+  multiple
+  pregunta="¿Cómo se evita?"
+  opciones={[
+    { texto: '`suscribir()` devuelve un identificador, y el destructor del renderer llama a `desuscribir(id)`.', correcta: true, explicacion: 'Así la plataforma borra la lambda antes de que el objeto desaparezca.' },
+    { texto: '`suscribir()` devuelve un objeto "suscripción" que se desuscribe solo en su destructor (RAII), y el renderer lo guarda como miembro.', correcta: true, explicacion: 'La versión más segura: nadie tiene que acordarse de desuscribir. Es la misma idea de RAII que pide el laboratorio.' },
+    { texto: 'Capturar `this` por valor en vez de por referencia.', explicacion: '`this` ya es un puntero: capturarlo por valor copia el puntero, no el objeto. El problema sigue igual.' },
+    { texto: 'Hacer que el renderer sea una variable global.', explicacion: 'Esconde el problema sin resolverlo: el orden de destrucción de los globales tampoco está bajo tu control.' },
+  ]}
+/>
 
 <div slot="pistas">
 <Pista nivel={1}>
 Vuelve al ejemplo de `Dispositivos` de este capítulo: el caso es el mismo con otros nombres.
 </Pista>
 <Pista nivel={2}>
-La pregunta 3 es sobre tiempos de vida: un callback que captura `this` de un objeto destruido es un puntero colgante. Piensa cómo se "desuscribe" alguien.
+Las preguntas 2 y 3 tratan de tiempos de vida: un callback que captura `this` de un objeto destruido es un puntero colgante.
 </Pista>
 </div>
 </Ejercicio>

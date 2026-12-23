@@ -6,6 +6,8 @@ description: Qué viaja dentro del juego y qué no. Cómo lo organizan Unreal (m
 import Ejercicio from '../../../../components/Ejercicio.astro';
 import Pista from '../../../../components/Pista.astro';
 import MarcarLeido from '../../../../components/MarcarLeido.astro';
+import Clasificar from '../../../../components/Clasificar.astro';
+import Opciones from '../../../../components/Opciones.astro';
 
 El **runtime** es la parte del motor que viaja dentro del juego terminado. El **editor** es un programa aparte, construido encima del runtime, que solo usan los desarrolladores. Cuando publicas un juego hecho en Unity, el editor no va incluido: van el runtime y tus datos.
 
@@ -130,19 +132,71 @@ Decide dónde va cada pieza: en el runtime (viaja con el juego), solo en el edit
 </div>
 </Ejercicio>
 
-<Ejercicio tipo="propuesto" titulo="El tercer tipo de módulo de Unreal">
+<Ejercicio tipo="propuesto" titulo="Runtime, editor o desarrollo">
 
-Además de `Runtime` y `Editor`, Unreal tiene módulos `Developer`.
+Además de `Runtime` y `Editor`, Unreal tiene un tercer tipo de módulo, `Developer`: código que se usa mientras se desarrolla y se prueba el juego, pero que no se publica. Tu motor tendrá lo mismo. Clasifica cada pieza.
 
-1. Averigua qué son y cuándo se incluyen en un build.
-2. Clasifica estas tres piezas como `Runtime`, `Editor` o `Developer`: una integración con RenderDoc para capturar frames, un comando de consola que hace aparecer enemigos, y un overlay con FPS y memoria usada.
+<Clasificar
+  etiqueta="Pieza"
+  categorias={[
+    { id: 'rt', nombre: 'Runtime' },
+    { id: 'ed', nombre: 'Solo editor' },
+    { id: 'dev', nombre: 'Solo desarrollo' },
+  ]}
+  items={[
+    {
+      texto: 'Convertir un PNG al formato de texturas del motor.',
+      correcta: 'ed',
+      explicacion: 'Es parte del pipeline de contenido: se hace una vez, al importar. El juego carga el formato ya convertido.',
+    },
+    {
+      texto: 'Leer del disco una textura en el formato del motor y subirla a la GPU.',
+      correcta: 'rt',
+      explicacion: 'El juego lo hace cada vez que carga un nivel.',
+    },
+    {
+      texto: 'Capturar un frame con RenderDoc al pulsar F12.',
+      correcta: 'dev',
+      explicacion: 'Sirve para depurar el juego mientras se prueba, también fuera del editor. El jugador nunca lo usa.',
+    },
+    {
+      texto: 'El panel inspector que muestra las propiedades de la entidad seleccionada.',
+      correcta: 'ed',
+      explicacion: 'Es interfaz del editor: no tiene sentido sin la jerarquía, la selección y el resto del editor.',
+    },
+    {
+      texto: 'Un overlay con FPS y memoria usada, para probar el rendimiento del juego.',
+      correcta: 'dev',
+      explicacion: 'Se usa probando el juego en builds de desarrollo, con o sin editor. En el build que se publica se quita.',
+    },
+    {
+      texto: 'El sistema de partículas.',
+      correcta: 'rt',
+      explicacion: 'El jugador ve las partículas: viaja con el juego.',
+    },
+    {
+      texto: 'El gizmo para rotar objetos con el ratón.',
+      correcta: 'ed',
+      explicacion: 'Solo existe para editar la escena.',
+    },
+  ]}
+/>
+
+<Opciones
+  pregunta="En Unreal, ¿en qué builds entran los módulos `Developer`?"
+  opciones={[
+    { texto: 'En todos, también en el juego publicado (Shipping).', explicacion: 'Justamente se crean para que no lleguen al juego publicado.' },
+    { texto: 'En el editor y en los builds de desarrollo, pero no en Shipping.', correcta: true, explicacion: 'Están disponibles mientras se desarrolla y prueba, dentro o fuera del editor, y se excluyen del build final.' },
+    { texto: 'Solo dentro del editor.', explicacion: 'Eso describe a los módulos `Editor`. Los `Developer` también están en los builds de desarrollo que se ejecutan sin editor.' },
+  ]}
+/>
 
 <div slot="pistas">
 <Pista nivel={1}>
-Busca "Unreal Engine module types" en la documentación oficial de Epic. Fíjate en qué configuraciones de build (Development, Shipping) entra cada tipo.
+Para cada pieza, piensa en tres personas: un jugador, un programador probando el juego y un diseñador armando un nivel en el editor. ¿Quién la usa?
 </Pista>
 <Pista nivel={2}>
-La pregunta clave es: ¿lo necesita un jugador, solo un desarrollador mientras prueba el juego, o solo alguien dentro del editor?
+Si la usa el jugador, es runtime. Si solo tiene sentido dentro del editor, es editor. Si la usa el programador probando el juego, incluso sin editor, es desarrollo.
 </Pista>
 </div>
 </Ejercicio>

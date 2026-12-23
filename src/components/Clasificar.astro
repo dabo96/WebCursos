@@ -1,0 +1,92 @@
+---
+/**
+ * Ejercicio de clasificación corregido en la página: cada elemento se asigna a una categoría
+ * y la respuesta se corrige al instante con su explicación.
+ */
+import { enLinea, escapar } from './texto';
+
+interface Categoria {
+  id: string;
+  nombre: string;
+}
+interface Item {
+  texto: string;
+  correcta: string;
+  explicacion: string;
+}
+interface Props {
+  categorias: Categoria[];
+  items: Item[];
+  /** Muestra cada texto como bloque de código (útil para mensajes de error). */
+  codigo?: boolean;
+  etiqueta?: string;
+}
+const { categorias, items, codigo = false, etiqueta = 'Caso' } = Astro.props;
+const nombres = Object.fromEntries(categorias.map((c) => [c.id, c.nombre]));
+---
+
+<div class="clasificar not-content" data-nombres={JSON.stringify(nombres)}>
+  {
+    items.map((item, i) => (
+      <div class="clas-item" data-correcto={item.correcta}>
+        <p class="clas-n">
+          {etiqueta} {i + 1}
+        </p>
+        {codigo ? (
+          <pre class="clas-codigo">
+            <code set:html={escapar(item.texto)} />
+          </pre>
+        ) : (
+          <p class="clas-texto" set:html={enLinea(item.texto)} />
+        )}
+        <div class="clas-botones" role="group" aria-label={`Categoría para ${etiqueta.toLowerCase()} ${i + 1}`}>
+          {categorias.map((c) => (
+            <button type="button" class="boton-curso" data-cat={c.id}>
+              {c.nombre}
+            </button>
+          ))}
+        </div>
+        <p class="clas-feedback" hidden>
+          <strong class="clas-veredicto" />
+          <span set:html={enLinea(item.explicacion)} />
+        </p>
+      </div>
+    ))
+  }
+  <p class="clas-total" aria-live="polite"></p>
+</div>
+
+<script>
+  for (const raiz of document.querySelectorAll<HTMLElement>('.clasificar')) {
+    if (raiz.dataset.listo) continue;
+    raiz.dataset.listo = '1';
+    const nombres: Record<string, string> = JSON.parse(raiz.dataset.nombres || '{}');
+    const total = raiz.querySelector<HTMLElement>('.clas-total')!;
+    const items = [...raiz.querySelectorAll<HTMLElement>('.clas-item')];
+    const actualizar = () => {
+      const respondidos = items.filter((i) => i.dataset.estado);
+      if (respondidos.length === 0) return;
+      const bien = respondidos.filter((i) => i.dataset.estado === 'bien').length;
+      total.textContent =
+        respondidos.length === items.length
+          ? `Resultado: ${bien} de ${items.length} correctas.`
+          : `Llevas ${bien} de ${respondidos.length} correctas.`;
+    };
+    for (const item of items) {
+      item.addEventListener('click', (e) => {
+        const boton = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-cat]');
+        if (!boton) return;
+        const correcto = item.dataset.correcto!;
+        const acierto = boton.dataset.cat === correcto;
+        item.dataset.estado = acierto ? 'bien' : 'mal';
+        for (const b of item.querySelectorAll('button')) b.classList.remove('elegido-bien', 'elegido-mal');
+        boton.classList.add(acierto ? 'elegido-bien' : 'elegido-mal');
+        item.querySelector<HTMLElement>('.clas-veredicto')!.textContent = acierto
+          ? 'Correcto.'
+          : `No: es ${nombres[correcto]}.`;
+        item.querySelector<HTMLElement>('.clas-feedback')!.hidden = false;
+        actualizar();
+      });
+    }
+  }
+</script>

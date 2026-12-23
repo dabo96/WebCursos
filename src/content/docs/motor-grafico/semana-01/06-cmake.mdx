@@ -6,6 +6,8 @@ description: CMake como generador, las fases de configurar y compilar, targets y
 import Ejercicio from '../../../../components/Ejercicio.astro';
 import Pista from '../../../../components/Pista.astro';
 import MarcarLeido from '../../../../components/MarcarLeido.astro';
+import Clasificar from '../../../../components/Clasificar.astro';
+import Opciones from '../../../../components/Opciones.astro';
 import { Aside, FileTree, Tabs, TabItem } from '@astrojs/starlight/components';
 
 CMake no compila nada: es un **generador**. Lee tus `CMakeLists.txt` y produce los archivos de un sistema de build real (Ninja, una solución `.sln` de Visual Studio, Makefiles), y ese sistema es el que llama al compilador. Por eso el mismo proyecto sirve en Windows con MSVC y en Linux con GCC.
@@ -192,21 +194,66 @@ Detalles que importan:
 </div>
 </Ejercicio>
 
-<Ejercicio tipo="propuesto" titulo="Decide PUBLIC o PRIVATE">
+<Ejercicio tipo="propuesto" titulo="Decide PUBLIC, PRIVATE o INTERFACE">
 
-Un motor tiene estos targets. Para cada `target_link_libraries`, decide la palabra clave y explica qué fallaría con la otra.
+Un motor tiene estos targets. Elige la palabra clave de cada línea.
 
-1. `Audio` usa la biblioteca miniaudio solo dentro de `audio.cpp`.
-2. `Fisica` expone en `fisica.h` funciones que reciben y devuelven `mat::Vec2`, de `Matematica`.
-3. `Juego` (un ejecutable) usa `Audio` y `Fisica`.
-4. Pregunta extra: `Juego` también hace `#include "matematica/vector.h"` directamente, pero no enlaza con `Matematica`. ¿Compila? ¿Debería?
+<Clasificar
+  etiqueta="Línea"
+  categorias={[
+    { id: 'public', nombre: 'PUBLIC' },
+    { id: 'private', nombre: 'PRIVATE' },
+    { id: 'interface', nombre: 'INTERFACE' },
+  ]}
+  items={[
+    {
+      texto: '`target_link_libraries(Audio ___ miniaudio)`: miniaudio solo se incluye dentro de `audio.cpp`.',
+      correcta: 'private',
+      explicacion: 'Los headers públicos de `Audio` no mencionan miniaudio, así que quien use `Audio` no necesita saber que existe.',
+    },
+    {
+      texto: '`target_link_libraries(Fisica ___ Matematica)`: `fisica.h` declara funciones que reciben y devuelven `mat::Vec2`.',
+      correcta: 'public',
+      explicacion: 'Quien incluya `fisica.h` también incluye `matematica/vector.h`, así que necesita sus rutas: tienen que propagarse.',
+    },
+    {
+      texto: '`target_link_libraries(Juego ___ Fisica)`: `Juego` es un ejecutable.',
+      correcta: 'private',
+      explicacion: 'Nadie enlaza con un ejecutable: no hay a quién propagarle nada.',
+    },
+    {
+      texto: '`target_include_directories(Matematica ___ include)`: los headers públicos están en `include/`.',
+      correcta: 'public',
+      explicacion: '`Matematica` usa esa ruta para compilar sus `.cpp`, y quien la use también la necesita para incluir sus headers.',
+    },
+    {
+      texto: '`target_include_directories(MiniMath ___ include)`: `MiniMath` es una biblioteca de solo headers (`add_library(MiniMath INTERFACE)`), sin ningún `.cpp`.',
+      correcta: 'interface',
+      explicacion: 'No compila nada propio, así que no "usa" la ruta: solo la ofrece a quien la enlace. Una biblioteca `INTERFACE` solo admite requisitos `INTERFACE`.',
+    },
+    {
+      texto: '`target_compile_options(Audio ___ /W4)`: advertencias altas para el código de `Audio`.',
+      correcta: 'private',
+      explicacion: 'Las advertencias son una decisión de esta biblioteca. Con `PUBLIC` se las impondrías a todo el que la use.',
+    },
+  ]}
+/>
+
+<Opciones
+  pregunta={'`Juego` hace `#include "matematica/vector.h"` directamente, pero solo enlaza con `Fisica`, no con `Matematica`. ¿Qué pasa?'}
+  opciones={[
+    { texto: 'C1083: no encuentra el header.', explicacion: 'Sí lo encuentra: `Fisica` enlaza `Matematica` como `PUBLIC`, y esos requisitos llegan a `Juego` en cadena.' },
+    { texto: 'Compila, pero es frágil: si un día `Fisica` deja de usar `Matematica`, `Juego` se rompe sin haber cambiado. Debería enlazar `Matematica` él mismo.', correcta: true, explicacion: 'Regla práctica: si un target incluye algo directamente, lo enlaza directamente. No dependas de lo que te llega de rebote.' },
+    { texto: 'LNK2019 al enlazar.', explicacion: 'La biblioteca `Matematica` también llega por la cadena `PUBLIC`, así que enlaza. El problema es de diseño, no de build.' },
+  ]}
+/>
 
 <div slot="pistas">
 <Pista nivel={1}>
-Para cada caso, abre mentalmente el header público de la biblioteca y pregúntate qué `#include` tiene.
+Para cada línea, abre mentalmente el header público del target y pregúntate qué `#include` tiene.
 </Pista>
 <Pista nivel={2}>
-Los requisitos `PUBLIC` se propagan en cadena: si `Fisica` enlaza `Matematica` como `PUBLIC`, quien enlaza `Fisica` también recibe los de `Matematica`. Para la pregunta extra, piensa en qué pasa si un día `Fisica` deja de usar `Matematica`.
+`PUBLIC` = lo uso y lo propago; `PRIVATE` = solo lo uso; `INTERFACE` = no lo uso, solo lo propago.
 </Pista>
 </div>
 </Ejercicio>

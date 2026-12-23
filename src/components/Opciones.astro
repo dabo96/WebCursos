@@ -1,0 +1,141 @@
+---
+/**
+ * Pregunta de opción múltiple corregida en la página.
+ * Cada opción trae su explicación: se muestra al comprobar, diga por qué está bien o mal.
+ * Con `multiple`, hay que marcar todas las correctas y ninguna incorrecta.
+ */
+import { enLinea } from './texto';
+
+interface Opcion {
+  texto: string;
+  correcta?: boolean;
+  explicacion: string;
+}
+interface Props {
+  pregunta: string;
+  opciones: Opcion[];
+  multiple?: boolean;
+  n?: number | string;
+  seccion?: string;
+}
+const { pregunta, opciones, multiple = false, n, seccion } = Astro.props;
+const nombre = 'op-' + Math.random().toString(36).slice(2, 10);
+const tipo = multiple ? 'checkbox' : 'radio';
+---
+
+<div class="opciones not-content" data-multiple={multiple ? '1' : '0'}>
+  <p class="op-pregunta">
+    {n !== undefined && <span class="op-num">{n}.</span>}
+    <span set:html={enLinea(pregunta)} />
+    {seccion && <span class="op-seccion">({seccion})</span>}
+  </p>
+  {multiple && <p class="op-ayuda">Puede haber más de una correcta: márcalas todas.</p>}
+  <ul>
+    {
+      opciones.map((o, i) => (
+        <li class="op-item" data-correcta={o.correcta ? '1' : '0'}>
+          <label>
+            <input type={tipo} name={nombre} value={String(i)} />
+            <span class="op-texto" set:html={enLinea(o.texto)} />
+          </label>
+          <p class="op-explicacion" hidden>
+            <strong class="op-veredicto" />
+            <span set:html={enLinea(o.explicacion)} />
+          </p>
+        </li>
+      ))
+    }
+  </ul>
+  <div class="op-acciones">
+    <button type="button" class="boton-curso op-comprobar">Comprobar</button>
+    <button type="button" class="boton-curso op-mostrar" hidden>Ver la respuesta</button>
+    <span class="op-resultado" aria-live="polite"></span>
+  </div>
+</div>
+
+<script>
+  for (const raiz of document.querySelectorAll<HTMLElement>('.opciones')) {
+    if (raiz.dataset.listo) continue;
+    raiz.dataset.listo = '1';
+    const multiple = raiz.dataset.multiple === '1';
+    const items = [...raiz.querySelectorAll<HTMLElement>('.op-item')];
+    const comprobar = raiz.querySelector<HTMLButtonElement>('.op-comprobar')!;
+    const mostrar = raiz.querySelector<HTMLButtonElement>('.op-mostrar')!;
+    const resultado = raiz.querySelector<HTMLElement>('.op-resultado')!;
+    let intentos = 0;
+    let resuelto = false;
+
+    const limpiar = () => {
+      for (const it of items) {
+        delete it.dataset.estado;
+        it.querySelector<HTMLElement>('.op-explicacion')!.hidden = true;
+      }
+    };
+    const pintar = (it: HTMLElement, estado: string, veredicto: string) => {
+      it.dataset.estado = estado;
+      it.querySelector<HTMLElement>('.op-veredicto')!.textContent = veredicto;
+      it.querySelector<HTMLElement>('.op-explicacion')!.hidden = false;
+    };
+
+    raiz.addEventListener('change', () => {
+      if (!resuelto) {
+        limpiar();
+        resultado.textContent = '';
+        delete raiz.dataset.estado;
+      }
+    });
+
+    comprobar.addEventListener('click', () => {
+      const elegidas = items.filter((it) => it.querySelector<HTMLInputElement>('input')!.checked);
+      if (elegidas.length === 0) {
+        resultado.textContent = multiple ? 'Marca al menos una opción.' : 'Elige una opción.';
+        return;
+      }
+      intentos++;
+      limpiar();
+      let bien = true;
+      for (const it of items) {
+        const correcta = it.dataset.correcta === '1';
+        const marcada = elegidas.includes(it);
+        if (marcada && correcta) pintar(it, 'bien', 'Correcta.');
+        else if (marcada && !correcta) {
+          pintar(it, 'mal', 'Incorrecta.');
+          bien = false;
+        } else if (!marcada && correcta && multiple) {
+          bien = false;
+        }
+      }
+      if (multiple && bien === false && elegidas.every((e) => e.dataset.correcta === '1')) {
+        resultado.textContent = 'Vas bien, pero te falta marcar alguna.';
+      } else {
+        resultado.textContent = bien ? '¡Correcto!' : 'Todavía no. Lee la explicación y vuelve a intentarlo.';
+      }
+      raiz.dataset.estado = bien ? 'bien' : 'mal';
+      if (bien) {
+        resuelto = true;
+        mostrar.hidden = true;
+        for (const inp of raiz.querySelectorAll<HTMLInputElement>('input')) inp.disabled = true;
+        comprobar.hidden = true;
+      } else if (intentos >= 1) {
+        mostrar.hidden = false;
+      }
+      document.dispatchEvent(
+        new CustomEvent('ejercicio-respondido', { detail: { raiz, correcto: bien, primerIntento: intentos === 1 } }),
+      );
+    });
+
+    mostrar.addEventListener('click', () => {
+      resuelto = true;
+      limpiar();
+      for (const it of items) {
+        const inp = it.querySelector<HTMLInputElement>('input')!;
+        inp.checked = it.dataset.correcta === '1';
+        inp.disabled = true;
+        pintar(it, it.dataset.correcta === '1' ? 'bien' : 'neutra', it.dataset.correcta === '1' ? 'Correcta.' : 'Incorrecta.');
+      }
+      resultado.textContent = 'Esta es la respuesta, con la explicación de cada opción.';
+      comprobar.hidden = true;
+      mostrar.hidden = true;
+    });
+  }
+</script>

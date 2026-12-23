@@ -6,6 +6,8 @@ description: Dependencias con vcpkg en modo manifiesto, toolchain y presets de C
 import Ejercicio from '../../../../components/Ejercicio.astro';
 import Pista from '../../../../components/Pista.astro';
 import MarcarLeido from '../../../../components/MarcarLeido.astro';
+import RespuestaCorta from '../../../../components/RespuestaCorta.astro';
+import Opciones from '../../../../components/Opciones.astro';
 import { Aside } from '@astrojs/starlight/components';
 
 C++ no tiene un gestor de paquetes oficial. **vcpkg** (de Microsoft) llena ese hueco: descarga el código fuente de una biblioteca, la compila con tu mismo compilador y la deja lista para que CMake la encuentre con `find_package`.
@@ -149,23 +151,57 @@ while (SDL_PollEvent(&e)) {
 
 <Ejercicio tipo="propuesto" titulo="Tres cambios más">
 
-Traduce estas líneas de SDL2 a SDL3 usando el wiki. Para cada una, di qué cambió.
+Traduce estas líneas de SDL2 a SDL3 usando el [wiki de SDL3](https://wiki.libsdl.org/SDL3/).
 
 ```cpp title="SDL2"
 if (e.type == SDL_KEYDOWN && e.key.keysym.sym == SDLK_ESCAPE) { /* ... */ }
 Uint32 ms = SDL_GetTicks();
 ```
 
-1. El tipo de evento de tecla presionada.
-2. El campo donde viene la tecla.
-3. `SDL_GetTicks`: ¿qué tipo devuelve en SDL3 y por qué crees que lo cambiaron? ¿Qué otra función de tiempo agregó SDL3?
+<RespuestaCorta
+  pregunta="¿Cómo se llama en SDL3 el tipo de evento de tecla presionada?"
+  aceptadas={['SDL_EVENT_KEY_DOWN']}
+  pista="Todos los tipos de evento de SDL3 empiezan con `SDL_EVENT_`. Busca `SDL_EventType` en el wiki."
+  explicacion="Sigue la regla de `SDL_EVENT_QUIT`: todos los tipos de evento ganaron el prefijo `SDL_EVENT_`."
+  placeholder="SDL_EVENT_..."
+/>
+
+<RespuestaCorta
+  pregunta="En SDL2 la tecla venía en `e.key.keysym.sym`. ¿Dónde viene en SDL3?"
+  aceptadas={['e.key.key', 'key.key', 'event.key.key', 'evento.key.key']}
+  pista="Busca `SDL_KeyboardEvent` en el wiki: la estructura `keysym` desapareció y sus campos pasaron a estar directamente en el evento."
+  explicacion="SDL3 quitó `SDL_Keysym`: `SDL_KeyboardEvent` tiene directamente `key` (el keycode), `scancode` y `mod`. `SDLK_ESCAPE` sigue llamándose igual."
+  placeholder="e.key...."
+/>
+
+<RespuestaCorta
+  pregunta="¿Qué tipo devuelve `SDL_GetTicks` en SDL3?"
+  aceptadas={['Uint64', 'uint64', 'uint64_t', 'Uint64 (milisegundos)']}
+  pista="Busca `SDL_GetTicks` en el wiki y mira su firma."
+  explicacion="Sigue devolviendo milisegundos desde que se inició SDL, pero ahora en 64 bits."
+  placeholder="Uint..."
+/>
+
+<Opciones
+  pregunta="¿Por qué crees que `SDL_GetTicks` pasó de 32 a 64 bits?"
+  opciones={[
+    { texto: 'Porque un `Uint32` de milisegundos da la vuelta a los 49,7 días, y un programa abierto tanto tiempo empezaba a calcular tiempos negativos.', correcta: true, explicacion: '2³² ms son unos 4 295 millones de ms: unos 49,7 días. Con 64 bits la vuelta tarda cientos de millones de años.' },
+    { texto: 'Porque los enteros de 64 bits son más rápidos.', explicacion: 'En x64 no hay diferencia de velocidad que importe aquí. El motivo es el rango.' },
+    { texto: 'Para tener más precisión que el milisegundo.', explicacion: 'La unidad sigue siendo el milisegundo. Para más precisión, SDL3 agregó otra función.' },
+  ]}
+/>
+
+<RespuestaCorta
+  pregunta="¿Qué función agregó SDL3 para medir el tiempo con más precisión que el milisegundo?"
+  aceptadas={['SDL_GetTicksNS', 'SDL_GetTicksNS()']}
+  pista="Mira la categoría `CategoryTimer` del wiki: el nombre lleva la unidad."
+  explicacion="Devuelve nanosegundos en un `Uint64`. La usarás en la semana 2 para el delta time."
+  placeholder="SDL_GetTicks..."
+/>
 
 <div slot="pistas">
 <Pista nivel={1}>
 En el wiki, busca la página `SDL_KeyboardEvent` y la categoría `CategoryTimer`. También existe una guía oficial de migración: "README-migration" en el repositorio de SDL.
-</Pista>
-<Pista nivel={2}>
-Para la pregunta 3, calcula cuántos días caben en un entero de 32 bits sin signo contando milisegundos.
 </Pista>
 </div>
 </Ejercicio>

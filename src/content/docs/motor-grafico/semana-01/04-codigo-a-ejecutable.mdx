@@ -6,7 +6,9 @@ description: Preprocesado, compilación y enlazado. Unidades de traducción, dec
 import Ejercicio from '../../../../components/Ejercicio.astro';
 import Pista from '../../../../components/Pista.astro';
 import MarcarLeido from '../../../../components/MarcarLeido.astro';
-import ClasificaError from '../../../../components/ClasificaError.astro';
+import Clasificar from '../../../../components/Clasificar.astro';
+import Opciones from '../../../../components/Opciones.astro';
+import RespuestaCorta from '../../../../components/RespuestaCorta.astro';
 import { Aside, Steps } from '@astrojs/starlight/components';
 
 Compilar C++ son tres pasos distintos, y cada error viene de uno de ellos: el preprocesador trabaja con texto, el compilador con un `.cpp` a la vez y el enlazador con todos los resultados juntos. Saber de cuál viene un error es la mitad de arreglarlo.
@@ -75,41 +77,48 @@ Un truco: si el código del error empieza con `C`, el problema está dentro de u
 
 ### Practica: ¿de qué paso viene?
 
-<ClasificaError
+<Clasificar
+  codigo
+  etiqueta="Error"
+  categorias={[
+    { id: 'pre', nombre: 'Preprocesado' },
+    { id: 'comp', nombre: 'Compilación' },
+    { id: 'link', nombre: 'Enlazado' },
+  ]}
   items={[
     {
-      mensaje: "fatal error C1083: Cannot open include file: 'SDL3/SDL.h': No such file or directory",
-      paso: 'pre',
+      texto: "fatal error C1083: Cannot open include file: 'SDL3/SDL.h': No such file or directory",
+      correcta: 'pre',
       explicacion: 'El preprocesador no encuentra el archivo para pegarlo. Falta la ruta de includes de SDL3 en el target.',
     },
     {
-      mensaje: "error C2065: 'ventana': undeclared identifier",
-      paso: 'comp',
+      texto: "error C2065: 'ventana': undeclared identifier",
+      correcta: 'comp',
       explicacion: 'El compilador no vio ninguna declaración de ese nombre en esta unidad de traducción.',
     },
     {
-      mensaje: 'error LNK2019: unresolved external symbol "int __cdecl sumar(int,int)" (?sumar@@YAHHH@Z) referenced in function main',
-      paso: 'link',
+      texto: 'error LNK2019: unresolved external symbol "int __cdecl sumar(int,int)" (?sumar@@YAHHH@Z) referenced in function main',
+      correcta: 'link',
       explicacion: 'main.obj pide sumar(int,int) y ningún .obj ni biblioteca lo define. ¿Está util.cpp en el build?',
     },
     {
-      mensaje: 'error LNK2005: "int contador" (?contador@@3HA) already defined in a.obj',
-      paso: 'link',
+      texto: 'error LNK2005: "int contador" (?contador@@3HA) already defined in a.obj',
+      correcta: 'link',
       explicacion: 'Dos .obj definen la misma variable: una definición quedó en un header incluido por dos .cpp.',
     },
     {
-      mensaje: "fatal error C1189: #error:  Se requiere C++20",
-      paso: 'pre',
+      texto: "fatal error C1189: #error:  Se requiere C++20",
+      correcta: 'pre',
       explicacion: 'Lo produce una directiva #error, que se evalúa en el preprocesado (normalmente dentro de un #if).',
     },
     {
-      mensaje: "error C2440: 'initializing': cannot convert from 'const char [5]' to 'int'",
-      paso: 'comp',
+      texto: "error C2440: 'initializing': cannot convert from 'const char [5]' to 'int'",
+      correcta: 'comp',
       explicacion: 'Un error de tipos dentro de un archivo: lo detecta el compilador.',
     },
     {
-      mensaje: 'error LNK2019: unresolved external symbol WinMain referenced in function "int __cdecl invoke_main(void)"',
-      paso: 'link',
+      texto: 'error LNK2019: unresolved external symbol WinMain referenced in function "int __cdecl invoke_main(void)"',
+      correcta: 'link',
       explicacion: 'El programa se enlazó como aplicación de ventanas, que empieza en WinMain, y nadie lo define. Lo verás con SDL3 en el capítulo 1.7.',
     },
   ]}
@@ -201,9 +210,43 @@ int doble(int x);   // el compañero escribió la declaración a mano, sin heade
 int main() { return doble(21); }
 ```
 
-1. ¿Compila `main.cpp`? ¿Compila `matematica.cpp`?
-2. ¿Enlaza el programa? Si no, ¿qué error sale exactamente?
-3. Ahora el compañero pone `extern "C"` delante de las dos funciones. ¿Qué cambia, y por qué es peor que el error del punto 2?
+<Opciones
+  n={1}
+  pregunta="¿Qué pasa al compilar cada archivo con `cl /c`?"
+  opciones={[
+    { texto: 'Los dos compilan.', correcta: true, explicacion: 'Cada uno es correcto por sí solo. `main.cpp` tiene una declaración de `doble(int)`, y eso basta para compilar la llamada. El compilador no ve el otro archivo.' },
+    { texto: '`main.cpp` no compila porque `doble` no está definida.', explicacion: 'Para compilar una llamada basta la declaración. Que falte la definición es problema del enlazador.' },
+    { texto: '`main.cpp` no compila porque los tipos no coinciden con `matematica.cpp`.', explicacion: 'El compilador procesa una unidad de traducción a la vez: nunca compara `main.cpp` con `matematica.cpp`.' },
+  ]}
+/>
+
+<Opciones
+  n={2}
+  pregunta="¿Y al enlazar los dos `.obj`?"
+  opciones={[
+    { texto: 'Enlaza y el programa devuelve 42.', explicacion: 'El enlazador busca exactamente el símbolo que pide `main.obj`, y ese no existe.' },
+    { texto: 'LNK2019: no encuentra `int doble(int)`.', correcta: true, explicacion: 'El nombre decorado incluye los tipos. `main.obj` pide `?doble@@YAHH@Z` (recibe y devuelve `int`) y `matematica.obj` define `?doble@@YANN@Z` (recibe y devuelve `double`). Son símbolos distintos.' },
+    { texto: 'LNK2005: `doble` está definida dos veces.', explicacion: 'Solo hay una definición, la de `matematica.cpp`. El problema es el contrario: falta la que se pide.' },
+  ]}
+/>
+
+<RespuestaCorta
+  pregunta="Sabiendo que `int sumar(int, int)` se decora como `?sumar@@YAHHH@Z`, ¿cómo se decora `int doble(int)`?"
+  aceptadas={['?doble@@YAHH@Z']}
+  pista="Después de `YA` va una letra por el tipo de retorno y una por cada parámetro (`H` es `int`), y se cierra con `@Z`."
+  explicacion="`YA` indica función global con la convención de llamada por defecto; la primera `H` es el retorno `int` y la segunda el parámetro `int`."
+  placeholder="?doble@@..."
+/>
+
+<Opciones
+  n={3}
+  pregunta={'El compañero pone `extern "C"` delante de las dos funciones y ahora enlaza. ¿Qué pasa al ejecutar?'}
+  opciones={[
+    { texto: 'Funciona: devuelve 42.', explicacion: 'Enlaza porque `extern "C"` quita la decoración y los dos símbolos se llaman `doble`, pero las firmas siguen sin coincidir.' },
+    { texto: 'El resultado es basura: `main` pasa un `int` y la función lee un `double`. Es comportamiento indefinido y nadie avisa.', correcta: true, explicacion: 'En x64, un `int` viaja en un registro de enteros y un `double` en uno de punto flotante: la función lee un registro que `main` nunca escribió. Por eso es peor que el LNK2019: antes el enlazador te protegía.' },
+    { texto: 'El programa no arranca.', explicacion: 'Arranca sin problema: el fallo es silencioso, y eso es lo peligroso.' },
+  ]}
+/>
 
 <div slot="pistas">
 <Pista nivel={1}>

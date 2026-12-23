@@ -1,0 +1,26 @@
+---
+/** Resumen de las preguntas de opción múltiple de la página: cuántas respondiste y cuántas acertaste al primer intento. */
+interface Props {
+  total: number;
+}
+const { total } = Astro.props;
+---
+
+<div class="marcador not-content" data-total={total} aria-live="polite">
+  <span class="marcador-texto">Respondidas: 0 de {total}</span>
+</div>
+
+<script>
+  for (const m of document.querySelectorAll<HTMLElement>('.marcador')) {
+    const total = Number(m.dataset.total);
+    const texto = m.querySelector<HTMLElement>('.marcador-texto')!;
+    const vistas = new Map<HTMLElement, boolean>();
+    document.addEventListener('ejercicio-respondido', (e) => {
+      const { raiz, correcto, primerIntento } = (e as CustomEvent).detail;
+      if (!vistas.has(raiz)) vistas.set(raiz, correcto && primerIntento);
+      const aciertos = [...vistas.values()].filter(Boolean).length;
+      texto.textContent = `Respondidas: ${vistas.size} de ${total} · Correctas al primer intento: ${aciertos}`;
+      if (vistas.size === total) m.dataset.completo = '1';
+    });
+  }
+</script>
